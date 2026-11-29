@@ -474,7 +474,7 @@ label.casilla>span{flex:1;min-width:0;line-height:1.35}
 /* Carena · app instalable. Sustituye a google.script.run: las mismas llamadas viajan por HTTPS a la puerta de Carena
    con la llave de este dispositivo. Sin llave, pide el código de vincular. La llave no sale nunca en una dirección. */
 (function () {
-  var API = 'https://script.google.com/macros/s/AKfycbxtLs2MiSr52HQPnSsGSvvdAmWpP6Dtfc5g6NQlk-DboxpCTOpl31e71q6lfHcmJ_KL/exec', KT = 'carena.llave.v1', KN = 'carena.dispositivo.v1', VERSION = '0.11.0';
+  var API = 'https://script.google.com/macros/s/AKfycbxtLs2MiSr52HQPnSsGSvvdAmWpP6Dtfc5g6NQlk-DboxpCTOpl31e71q6lfHcmJ_KL/exec', KT = 'carena.llave.v1', KN = 'carena.dispositivo.v1', VERSION = '0.13.0';
   function leer(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function poner(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   function pedir(cuerpo) {
@@ -587,7 +587,7 @@ var App = (function () {
   var I = {};
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var VERSION = '0.11.0', T0 = Date.now();
+  var VERSION = '0.13.0', T0 = Date.now();
 
   // ---------- Utilidades ----------
   var memoria = {};
@@ -1021,6 +1021,8 @@ var App = (function () {
   /** Qué es un bloque y cuánto dura, en una línea. */
   function textoBloque(b) {
     var nh = (b.huecos || []).length, d = '';
+    if (b.parte && (!esDens(b.formato) || (b.formato === 'emom' || b.formato === 'amrap' ? !b.duracion : b.formato === 'intervalos' ? !(b.trabajo && b.rondas) : b.formato === 'for time' ? !(b.rondas && b.limite) : false)))
+      return { t: nombreFmt(b.formato) + (b.minutos ? ' ' + fmtNum(b.minutos) + ' min' : ''), d: esDens(b.formato) ? 'parámetros a tu criterio' : b.rondas ? b.rondas + (b.rondas === 1 ? ' ronda' : ' rondas') : '' };
     if (b.formato === 'emom') { var vu = nh ? Math.floor(b.duracion / nh) : 0, re = nh ? Math.round(b.duracion - vu * nh) : 0; return { t: 'EMOM ' + fmtNum(b.duracion) + ' min', d: 'cada minuto, el siguiente ejercicio' + (nh ? ' · ' + vu + (vu === 1 ? ' vuelta' : ' vueltas') + (re ? ' y ' + re + ' min más' : '') : '') }; }
     if (b.formato === 'amrap') return { t: 'AMRAP ' + fmtNum(b.duracion) + ' min', d: 'todas las rondas que salgan con buena técnica' };
     if (b.formato === 'for time') return { t: 'FOR TIME · ' + b.rondas + (b.rondas === 1 ? ' ronda' : ' rondas'), d: 'límite ' + fmtNum(b.limite) + ' min' + (b.estimado ? ' · lo normal, unos ' + b.estimado + ' min' : '') };
@@ -1124,6 +1126,12 @@ var App = (function () {
     hacer('encargo', d); S.enc = null; cerrarModal(); pintar();
     toast(quitar ? 'Encargo quitado: vuelve a lo que toca' : 'Encargado para el ' + fechaCorta(x.dia));
   }
+  /** Una parte de una propuesta de Carena: su formato con sus minutos (densidad: el de su bloque). */
+  function textoParte(q) {
+    var b0 = (q.bloques || [])[0];
+    if (esDens(q.formato) && b0) { var t = textoBloque(Object.assign({}, b0, { formato: q.formato })); return { t: t.t, d: t.d + ' · ' + q.minutos + ' min' }; }
+    return { t: nombreFmt(q.formato) + ' · ' + q.minutos + ' min', d: (q.rondas ? q.rondas + (q.rondas === 1 ? ' ronda' : ' rondas') : '') + (q.estimado ? ' · unos ' + q.estimado + ' min' : '') };
+  }
   function tituloProp(p) { return p.enfoque ? nombreEnfoque(p.enfoque) : 'Día ' + p.dia; }
   function textoRemate(r) { return r.formato === 'seguido' ? 'suave y seguido, ' + r.trabajo + ' s cada uno · ' + r.rondas + ' vueltas · unos ' + r.minutos + ' min' : 'intervalos ' + r.trabajo + '/' + r.descanso + ' s · ' + r.rondas + ' vueltas · unos ' + r.minutos + ' min'; }
   function abiertas(p) { return ((p && p.preguntas) || []).filter(function (q) { return !q.respuesta; }); }
@@ -1149,7 +1157,7 @@ var App = (function () {
     if (p.filas.some(function (f) { return f.enPrueba && !f.quitada; })) ch.push('<span class="chip a">' + ico('alerta') + '1 en prueba</span>');
     if (vac) ch.push('<span class="chip a">' + vac + (vac === 1 ? ' hueco vacío' : ' huecos vacíos') + '</span>');
     return '<div class="prop-linea"><div class="sub"><b>Carena</b> · ' + esc(tituloProp(p)) + ' · ' + esc(p.fase) + (p.bloque ? ' · bloque ' + p.bloque + ', sesión ' + p.sesionBloque + ' de 8' : '') + ' · ' + n + ' principales · ' +
-      (esDens(p.formato) ? (p.bloques || []).length + ((p.bloques || []).length === 1 ? ' bloque' : ' bloques') : p.rondas + (p.potencia ? (p.rondas === 1 ? ' serie' : ' series') : p.rondas === 1 ? ' ronda' : ' rondas')) + (p.minutos ? ' · unos ' + p.minutos.total + ' min' : '') + '</div><div class="chips">' + ch.join('') +
+      ((p.partes || []).length ? p.partes.length + ' partes (' + p.partes.map(function (q) { return q.nombre; }).join(' + ') + ')' : esDens(p.formato) ? (p.bloques || []).length + ((p.bloques || []).length === 1 ? ' bloque' : ' bloques') : p.rondas + (p.potencia ? (p.rondas === 1 ? ' serie' : ' series') : p.rondas === 1 ? ' ronda' : ' rondas')) + (p.minutos ? ' · unos ' + p.minutos.total + ' min' : '') + '</div><div class="chips">' + ch.join('') +
       '<button class="btn mini" onclick="App.verProp(\'' + lista + '\',\'' + dia + '\')">' + ico('lista') + 'Ver propuesta</button>' + bEnc + '</div></div>';
   }
   function verProp(lista, dia) { S.vp = { lista: lista.split(','), dia: dia || S.dia || hoyIso() }; pintarProp(); }
@@ -1200,7 +1208,7 @@ var App = (function () {
       '<div class="acciones"><button class="btn mini" onclick="App.propSeguridad(\'' + cid + '\')">' + ico('escudo') + 'Ir a Seguridad</button><button class="btn mini" onclick="App.pedirProp(\'' + cid + '\',\'' + dia + '\')">Volver a calcular</button></div></div>';
     var m = p.minutos || {}, h = '<div class="card">' + cab;
     h += '<div class="kpi"><div>' + (p.enfoque ? 'Enfoque' : 'Día') + '<b>' + esc(p.enfoque ? nombreEnfoque(p.enfoque) : p.dia) + '</b></div><div>Fase<b>' + esc(p.fase) + '</b></div>' + (p.bloque ? '<div>Bloque<b>' + p.bloque + ' · ' + p.sesionBloque + '/8</b></div>' : '') +
-      (esDens(p.formato) ? '<div>Formato<b>' + esc(nombreFmt(p.formato)) + '</b></div>' : '<div>' + (p.potencia ? 'Series' : 'Rondas') + '<b>' + p.rondas + '</b></div>') + '<div>RPE objetivo<b>≤ ' + fmtNum(p.rpeObjetivo) + '</b></div><div>Tiempo<b>' + (m.total ? '~' + m.total + ' min' : '—') + '</b></div></div>';
+      ((p.partes || []).length ? '<div>Partes<b>' + p.partes.length + '</b></div>' : esDens(p.formato) ? '<div>Formato<b>' + esc(nombreFmt(p.formato)) + '</b></div>' : '<div>' + (p.potencia ? 'Series' : 'Rondas') + '<b>' + p.rondas + '</b></div>') + '<div>RPE objetivo<b>≤ ' + fmtNum(p.rpeObjetivo) + '</b></div><div>Tiempo<b>' + (m.total ? '~' + m.total + ' min' : '—') + '</b></div></div>';
     h += '<div class="chips">' + (p.sombra ? '<span class="chip">En sombra: sigue planificando v4</span>' : '<span class="chip v">Planifica Carena</span>') + (p.motivoFase ? '<span class="chip a">' + esc(p.motivoFase) + '</span>' : '') + (p.cce && p.cce.activo ? '<span class="chip z">Cuerpo completo · ' + esc(p.cce.texto) + '</span>' : '') + (p.aCriterio ? '<span class="chip o">parámetros a tu criterio</span>' : '') + chipS1(p) +
       (m.total ? '<span class="chip">calentamiento ' + m.calentamiento + ' + principal ' + m.principal + ' + vuelta ' + m.vuelta + ' min' + (m.visita ? ' · visita de ' + m.visita : '') + '</span>' : '') + '</div>';
     var enf = PLN().enfoques || [], cc = p.cce || {}, fq = cc.contexto === 'frecuencia';
@@ -1228,8 +1236,10 @@ var App = (function () {
       if ((p.fueraDeBase || []).length) h += '<div class="nota a">' + ico('alerta') + ' Fuera de la base, a tu criterio: ' + esc(p.fueraDeBase.join(' · ')) + (p.relaja ? '<br>Relaja su perfil prudente. Motivo: «' + esc(p.relaja) + '»' : '') + ' ' +
         ((S.confFuera || {})[claveFuera(p)] ? '<span class="chip v">' + ico('check') + 'Confirmado</span>' : '<button class="btn mini" onclick="App.confFuera(\'' + cid + '\',\'' + dia + '\')">Confirmo</button>') + '</div>';
     }
+    if ((p.partes || []).length && (p.fueraDeBase || []).length) h += '<div class="nota a">' + ico('alerta') + ' Fuera de la base, a tu criterio: ' + esc(p.fueraDeBase.join(' · ')) + (p.relaja ? '<br>Relaja su perfil prudente. Motivo: «' + esc(p.relaja) + '»' : '') + ' ' +
+      ((S.confFuera || {})[claveFuera(p)] ? '<span class="chip v">' + ico('check') + 'Confirmado</span>' : '<button class="btn mini" onclick="App.confFuera(\'' + cid + '\',\'' + dia + '\')">Confirmo</button>') + '</div>';
     if (p.fijada) h += '<div class="nota n">' + ico('candado') + ' Sesión fijada (' + esc(nombrePara(p.fijada.para)) + '): mismos ejercicios y dosis, sin subidas.<div class="acciones" style="margin:6px 0 0"><button class="btn mini" onclick="App.soltarFijada(\'' + cid + '\',\'' + p.fijada.id + '\')">Soltar</button><button class="btn mini" onclick="App.pedirProp(\'' + cid + '\',\'' + dia + '\',{sinFijada:true})">Hoy, lo que toque</button></div></div>';
-    else if (p.estado === 'ok' && !esDens(p.formato)) h += '<div class="acciones" style="margin:6px 0 0"><button class="btn mini" onclick="App.fijarProp(\'' + cid + '\')">' + ico('candado') + 'Fijar esta propuesta</button></div>';
+    else if (p.estado === 'ok' && !esDens(p.formato) && !(p.partes || []).length) h += '<div class="acciones" style="margin:6px 0 0"><button class="btn mini" onclick="App.fijarProp(\'' + cid + '\')">' + ico('candado') + 'Fijar esta propuesta</button></div>';
     if (p.potencia) h += '<div class="nota n">Potencia: ' + p.potencia.reps + ' repeticiones por serie, subida lo más rápida posible y bajada controlada; corta la serie si pierde velocidad; descanso de ' + esc(p.potencia.descanso) + ' entre series' + (p.potencia.dosisMinima ? '. Dosis mínima: es una de sus primeras sesiones de potencia' : '') + '.</div>';
     var av = (p.avisos || []).map(function (a) { return a.texto; }).concat(p.avisosValidador || []);
     if (av.length) h += '<div class="nota a">' + av.map(function (t) { return '· ' + esc(t); }).join('<br>') + '</div>';
@@ -1237,7 +1247,11 @@ var App = (function () {
     if (pq.length) h += '<div class="sec-prop">Preguntas · nada sube ni baja sin tu respuesta</div>' + pq.map(function (q) { return htmlPregPlan(cid, q); }).join('');
     ['calentamiento', 'principal', 'vuelta a la calma'].forEach(function (sec) {
       var fs = p.filas.filter(function (f) { return f.seccion === sec; }); if (!fs.length && sec !== 'principal') return;
-      if (sec === 'principal' && esDens(p.formato) && (p.bloques || []).length) {
+      if (sec === 'principal' && (p.partes || []).length) {
+        h += '<div class="sec-prop">principal · ' + p.partes.length + ' partes</div>';
+        p.partes.forEach(function (q) { var de = fs.filter(function (f) { return f.parte === q.n; }), t = textoParte(q); h += '<div class="sub" style="margin-top:8px"><b>Parte ' + q.n + ' · ' + esc(q.nombre) + ' · ' + esc(t.t) + '</b>' + (t.d ? ' · ' + esc(t.d) : '') + '</div>' + de.map(function (f) { return htmlFilaProp(cid, p, f); }).join(''); });
+        fs.filter(function (f) { return !p.partes.some(function (q) { return q.n === f.parte; }); }).forEach(function (f) { h += htmlFilaProp(cid, p, f); });
+      } else if (sec === 'principal' && esDens(p.formato) && (p.bloques || []).length) {
         h += '<div class="sec-prop">principal · ' + esc(nombreFmt(p.formato)) + '</div>';
         p.bloques.forEach(function (b) { var de = fs.filter(function (f) { return String(f.grupo) === String(b.n); }); if (!de.length) return; h += '<div class="sub" style="margin-top:8px"><b>Bloque ' + b.n + ' · ' + esc(textoBloque(b).t) + '</b></div>' + de.map(function (f) { return htmlFilaProp(cid, p, f); }).join(''); });
         fs.filter(function (f) { return !p.bloques.some(function (b) { return String(b.n) === String(f.grupo); }); }).forEach(function (f) { h += htmlFilaProp(cid, p, f); });
@@ -1326,9 +1340,13 @@ var App = (function () {
     var filas = p.filas.map(function (f, k) {
       var x = filaDesde({ id: 'F-' + sid + '-P' + dos(k + 1), ejercicio: f.ejercicio, texto: f.nombre, bloque: f.seccion, orden: k + 1, dosis: f.dosis, carga: f.carga, kg: f.kg === null || f.kg === undefined ? '' : f.kg, color: f.color || '', rondas: f.rondas || '' }, true);
       x.estado = f.quitada ? 'quitada' : 'prescrita'; x.prop = f.deVacio ? '' : p.id + '-' + dos(f.n); x.carena = true; x.hueco = f.hueco; x.elegido = !!f.elegido; x.consigna = f.consigna || ''; x.porque = f.explicacion || ''; x.grupo = f.grupo || '';
+      if (f.parte) { var q = (p.partes || []).filter(function (y) { return y.n === f.parte; })[0]; x.parte = f.parte; x.grupo = q && esDens(q.formato) ? f.parte : ''; }
       return x;
     });
-    return { filas: filas, formato: p.formato || 'circuito', dia: p.enfoque ? '' : p.dia, enfoque: p.enfoque || '',
+    var partes = (p.partes || []).map(function (q) { var b0 = (q.bloques || [])[0] || {};
+      return { n: q.n, nombre: q.nombre, enfoque: q.enfoque, formato: q.formato, minutos: q.minutos, rondas: q.rondas === null || q.rondas === undefined ? '' : q.rondas, trabajo: b0.trabajo || '', descanso: b0.descanso === undefined ? '' : b0.descanso,
+               duracion: b0.duracion || '', limite: b0.limite || '' }; });
+    return { filas: filas, partes: partes, formato: p.formato || 'circuito', dia: p.enfoque ? '' : p.dia, enfoque: p.enfoque || '',
              plan: { dia: p.enfoque || p.dia, bloque: p.bloque, sesionBloque: p.sesionBloque, propuesta: p.id, fase: p.fase, sombra: !!p.sombra, rpeObjetivo: p.rpeObjetivo,
                      formato: p.formato || '', bloques: esDens(p.formato) ? p.bloques || [] : [], aCriterio: !!p.aCriterio, fueraDeBase: p.fueraDeBase || [] } };
   }
@@ -1643,6 +1661,23 @@ var App = (function () {
              estado: nueva ? 'añadida' : 'prescrita', val: { ejercicio: f.ejercicio, dosis: f.dosis, carga: f.carga, kg: f.kg, color: f.color, rondas: f.rondas,
              tecnica: '', molestia: '', zona: '', obs: '', motivoCarga: '', motivoDescartado: '' } };
   }
+  /** Partes de la sesión (v4: «PARTE EQUILIBRIO», «PARTE CARDIO - EMOM 12'»): la fila guarda su parte; si la parte es de densidad, también su grupo. */
+  function filaConParte(x, f, partes) {
+    var n = Number(f.parte) || 0, P = n ? (partes || []).filter(function (q) { return q.n === n; })[0] : null;
+    if (P) { x.parte = n; if (esDens(P.formato)) x.grupo = n; }
+    return x;
+  }
+  /** Bloques del bloque principal: los de una propuesta de densidad de Carena o las partes de la sesión. */
+  function bloquesDe(p) {
+    if (p.plan && esDens(p.formato) && (p.plan.bloques || []).length) return p.plan.bloques;
+    if (!(p.partes || []).length) return [];
+    return p.partes.map(function (q) {
+      var fmt = String(q.formato || 'circuito').toLowerCase(), hs = p.filas.filter(function (f) { return f.parte === q.n && f.estado !== 'quitada'; });
+      return { n: q.n, parte: true, nombre: q.nombre || '', formato: fmt, duracion: num(q.duracion) || num(q.minutos), minutos: num(q.minutos), limite: num(q.limite) || num(q.minutos), rondas: num(q.rondas),
+               trabajo: num(q.trabajo), descanso: num(q.descanso), huecos: hs };
+    });
+  }
+  function grupoDe(f) { return f.parte !== undefined && f.parte !== null && f.parte !== '' ? f.parte : f.grupo; }
   function nuevoId(cid, dia) { var d = new Date(); return 'S-' + cid + '-APP-' + dia.replace(/-/g, '') + '-' + dos(d.getHours()) + dos(d.getMinutes()) + dos(d.getSeconds()); }
   function empezar(lista, origen) {                       // origen: 'carena' = con la propuesta de Carena; sin decir = la de quien planifique a cada cliente
     var ids = lista.split(','), dia = S.dia || hoyIso(), sinProp = [];
@@ -1650,8 +1685,8 @@ var App = (function () {
     ids.forEach(function (cid) {
       var ses = sesionDe(cid), quiere = origen === 'carena' || conCarena(cid), sid = nuevoId(cid, dia), x = quiere ? desdePropuesta(cid, dia, sid) : null;
       if (quiere && !x) sinProp.push(nombreCorto(cid));
-      if (x) reg.por[cid] = { sesion: sid, nueva: true, carena: true, formato: x.formato, dia: x.dia, enfoque: x.enfoque, plan: x.plan, filas: x.filas, rpe: null, motivoRpe: '', notas: '' };
-      else if (ses) reg.por[cid] = { sesion: ses.id, nueva: false, formato: ses.formato, dia: ses.dia, filas: ses.filas.map(function (f) { return filaDesde(f); }), rpe: null, motivoRpe: '', notas: '' };
+      if (x) reg.por[cid] = { sesion: sid, nueva: true, carena: true, formato: x.formato, dia: x.dia, enfoque: x.enfoque, plan: x.plan, partes: x.partes || [], filas: x.filas, rpe: null, motivoRpe: '', notas: '' };
+      else if (ses) reg.por[cid] = { sesion: ses.id, nueva: false, formato: ses.formato, dia: ses.dia, partes: ses.partes || [], filas: ses.filas.map(function (f) { return filaConParte(filaDesde(f), f, ses.partes); }), rpe: null, motivoRpe: '', notas: '' };
       else reg.por[cid] = { sesion: nuevoId(cid, dia), nueva: true, formato: 'circuito', dia: '', filas: [], rpe: null, motivoRpe: '', notas: '' };
     });
     S.reg = reg; guardarReg(); S.vista = 'sesion'; pintar(); window.scrollTo(0, 0); animar('an-ade'); window.scrollTo(0, 0);
@@ -1735,15 +1770,16 @@ var App = (function () {
       ['calentamiento', 'principal', 'vuelta a la calma'].forEach(function (b) {
         var fs = []; p.filas.forEach(function (f, i) { if (f.bloque === b) fs.push([f, i]); });
         if (!fs.length) return;
-        var bq = b === 'principal' && p.plan && esDens(p.formato) && (p.plan.bloques || []).length ? p.plan.bloques : null;
-        cuerpo.push('<div class="bloque ' + CLS_BLOQUE[b] + '">' + b + (bq ? ' · ' + esc(nombreFmt(p.formato)) + (p.plan.aCriterio ? ' · parámetros a tu criterio' : '') : '') + '</div>');
+        var bq = b === 'principal' ? bloquesDe(p) : []; if (!bq.length) bq = null;
+        var dePartes = !!(bq && bq[0].parte);
+        cuerpo.push('<div class="bloque ' + CLS_BLOQUE[b] + '">' + b + (bq && !dePartes ? ' · ' + esc(nombreFmt(p.formato)) + (p.plan.aCriterio ? ' · parámetros a tu criterio' : '') : bq ? ' · ' + bq.length + ' partes' : '') + '</div>');
         if (!bq) { fs.forEach(function (x) { cuerpo.push(htmlFila(cid, x[0], x[1])); }); return; }
         bq.forEach(function (B) {
-          var de = fs.filter(function (x) { return String(x[0].grupo) === String(B.n); }); if (!de.length) return;
-          cuerpo.push(htmlCabBloque(cid, B)); de.forEach(function (x) { cuerpo.push(htmlFila(cid, x[0], x[1])); }); cuerpo.push(htmlResBloque(cid, p, B));
+          var de = fs.filter(function (x) { return String(grupoDe(x[0])) === String(B.n); }); if (!de.length) return;
+          cuerpo.push(htmlCabBloque(cid, B)); de.forEach(function (x) { cuerpo.push(htmlFila(cid, x[0], x[1])); }); if (esDens(B.formato)) cuerpo.push(htmlResBloque(cid, p, B));
         });
-        var sueltas = fs.filter(function (x) { return !bq.some(function (B) { return String(B.n) === String(x[0].grupo); }); });
-        if (sueltas.length) { cuerpo.push('<div class="fbloque"><div><b>Fuera de los bloques</b></div></div>'); sueltas.forEach(function (x) { cuerpo.push(htmlFila(cid, x[0], x[1])); }); }
+        var sueltas = fs.filter(function (x) { return !bq.some(function (B) { return String(B.n) === String(grupoDe(x[0])); }); });
+        if (sueltas.length) { cuerpo.push('<div class="fbloque"><div><b>' + (dePartes ? 'Fuera de las partes' : 'Fuera de los bloques') + '</b></div></div>'); sueltas.forEach(function (x) { cuerpo.push(htmlFila(cid, x[0], x[1])); }); }
       });
       cuerpo.push('<div style="padding:10px 12px;border-top:1px solid var(--piedra-cl)"><button class="btn mini" onclick="App.anadir(\'' + cid + '\')">' + ico('mas') + 'Añadir ejercicio</button></div>');
       h.push('<section class="col-cli">' + cab + cuerpo.join('') + '</section>');
@@ -1755,8 +1791,8 @@ var App = (function () {
   }
   function htmlCabBloque(cid, B) {
     var t = textoBloque(B);
-    return '<div class="fbloque"><div><b>Bloque ' + B.n + ' · ' + esc(t.t) + '</b><div class="sub">' + esc(t.d) + (B.descansoTras ? ' · después, ' + B.descansoTras + ' min de descanso' : '') + '</div></div>' +
-      '<button class="btn mini" onclick="App.cronoBloque(\'' + cid + '\',' + B.n + ')">' + ico('crono') + 'Cronómetro</button></div>';
+    return '<div class="fbloque"><div><b>' + (B.parte ? 'Parte ' + B.n + (B.nombre ? ' · ' + esc(B.nombre) : '') : 'Bloque ' + B.n) + ' · ' + esc(t.t) + '</b><div class="sub">' + esc(t.d) + (B.descansoTras ? ' · después, ' + B.descansoTras + ' min de descanso' : '') + '</div></div>' +
+      (esDens(B.formato) || B.minutos ? '<button class="btn mini" onclick="App.cronoBloque(\'' + cid + '\',' + B.n + ')">' + ico('crono') + 'Cronómetro</button>' : '') + '</div>';
   }
   /** Lo que se apunta de cada bloque: depende del formato. */
   function htmlResBloque(cid, p, B) {
@@ -2012,15 +2048,15 @@ var App = (function () {
   /** Densidad: las rondas que cuentan de cada bloque salen de su resultado (sin resultado: las previstas; AMRAP sin apuntar: sin rondas). */
   function rondasBloques(p) {
     var out = {};
-    ((p.plan && esDens(p.formato) && p.plan.bloques) || []).forEach(function (B) {
+    bloquesDe(p).filter(function (B) { return esDens(B.formato); }).forEach(function (B) {
       var r = (p.resultado || {})[B.n] || {}, n = (B.huecos || []).length || 1, x = num(r.rondas), m = num(r.minutos);
       out[B.n] = B.formato === 'emom' ? (m !== null ? Math.floor(m / n) : B.rondas) : B.formato === 'amrap' ? x : B.formato === 'for time' ? (r.limite && x !== null ? x : B.rondas) : (x !== null ? x : B.rondas);
     });
     return out;
   }
   function resultadoFormato(p) {
-    var bq = (p.plan && esDens(p.formato) && p.plan.bloques) || []; if (!bq.length) return null;
-    return { formato: p.formato, bloques: bq.map(function (B) { var r = (p.resultado || {})[B.n] || {}; return Object.assign({ n: B.n, formato: B.formato, plan: textoBloque(B).t }, r); }) };
+    var bq = bloquesDe(p).filter(function (B) { return esDens(B.formato) || B.parte; }); if (!bq.length) return null;
+    return { formato: p.formato, bloques: bq.map(function (B) { var r = (p.resultado || {})[B.n] || {}; return Object.assign({ n: B.n, formato: B.formato, plan: textoBloque(B).t }, B.parte ? { parte: B.nombre || true } : {}, r); }) };
   }
   function construir(cid, p, fin) {
     var r = S.reg, avisos = [], filas = [], rg = rondasBloques(p);
@@ -2036,6 +2072,7 @@ var App = (function () {
                 obs: [v.obs, v.motivoDescartado ? 'Descartado, hecho: ' + v.motivoDescartado : ''].filter(Boolean).join(' · '),
                 estado: f.estado === 'prescrita' ? 'quitada' : f.estado, motivoCarga: v.motivoCarga,
                 prescripcion: f.nueva && !f.carena ? '' : [pr.rondas ? pr.rondas + '×' : '', pr.dosis, pr.carga].filter(Boolean).join(' ') };
+      if (f.parte) o.parte = f.parte;
       if (f.carena) { o.propuesta = f.prop || ''; o.hueco = f.hueco === undefined || f.hueco === null ? '' : f.hueco; if (f.elegido && v.ejercicio === f.ejercicio) o.elegido = true; }
       filas.push(o);
       var l = hecha ? pasaCarga(cid, v.ejercicio, num(v.kg)) : null;
@@ -2047,6 +2084,7 @@ var App = (function () {
     var ses = { id: p.sesion, cliente: cid, fecha: r.dia, inicio: r.inicio, fin: fin, segundos: Math.round(r.activo / 1000), rpe: p.rpe === null ? '' : p.rpe,
                 motivoRpe: p.motivoRpe, notas: p.notas, formato: p.formato, nueva: p.nueva };
     var rf = resultadoFormato(p); if (rf) ses.resultado = rf;
+    if (p.nueva && (p.partes || []).length) ses.partes = p.partes;
     if (p.plan && p.plan.aCriterio) ses.aCriterio = true;
     if (p.plan) { ses.plan = { dia: p.plan.dia, bloque: p.plan.bloque, sesionBloque: p.plan.sesionBloque, propuesta: p.plan.propuesta, fase: p.plan.fase };
                   if (p.notaJ !== null && p.notaJ !== undefined) { ses.nota = p.notaJ; ses.etiquetas = (p.etq || []).join(', '); } }
@@ -3155,14 +3193,17 @@ var App = (function () {
   }
   /** El cronómetro preparado para un bloque: EMOM = un pitido cada minuto; AMRAP = cuenta atrás; FOR TIME = sube hasta el límite; intervalos = trabajo/descanso por ejercicio. */
   function cronoBloque(cid, n) {
-    var p = S.reg && S.reg.por[cid], B = p && ((p.plan || {}).bloques || []).filter(function (b) { return b.n === n; })[0]; if (!B) return;
+    var p = S.reg && S.reg.por[cid], B = p && bloquesDe(p).filter(function (b) { return b.n === n; })[0]; if (!B) return;
+    if (B.parte && ((B.formato === 'emom' || B.formato === 'amrap') && !B.duracion || B.formato === 'for time' && !B.limite)) B = Object.assign({}, B, { formato: 'libre' });
     CR.leido = true;                                                       // los preajustes no se guardan: «Intervalos»/«Cronómetro» vuelve a lo tuyo
     CR.corre = false; CR.acum = 0; CR.min = false; CR.abierto = true; CR.bloque = { cid: cid, n: n }; CR.tipo = B.formato; CR.limite = 0; CR.ult = '';
     if (B.formato === 'emom') { CR.modo = 'int'; CR.trabajo = 60; CR.descanso = 0; CR.rondas = Math.max(1, Math.round(B.duracion)); }
     else if (B.formato === 'amrap') { CR.modo = 'int'; CR.trabajo = Math.round(B.duracion * 60); CR.descanso = 0; CR.rondas = 1; }
     else if (B.formato === 'for time') { CR.modo = 'libre'; CR.limite = Math.round(B.limite * 60); }
-    else { CR.modo = 'int'; CR.trabajo = B.trabajo; CR.descanso = B.descanso; CR.rondas = Math.max(1, (B.huecos || []).length * B.rondas); }
-    CR.titulo = 'Bloque ' + n + ' · ' + textoBloque(B).t;
+    else if (B.formato === 'intervalos' && B.trabajo) { CR.modo = 'int'; CR.trabajo = B.trabajo; CR.descanso = B.descanso || 0; CR.rondas = Math.max(1, (B.huecos || []).length * (B.rondas || 1)); }
+    else if (B.minutos) { CR.modo = 'int'; CR.trabajo = Math.round(B.minutos * 60); CR.descanso = 0; CR.rondas = 1; }   // parte sin formato de densidad: cuenta atrás de sus minutos
+    else { CR.modo = 'libre'; }
+    CR.titulo = (B.parte ? 'Parte ' + n + (B.nombre ? ' · ' + B.nombre : '') : 'Bloque ' + n) + ' · ' + textoBloque(B).t;
     despierta(true); crPintar();
   }
   /** FOR TIME: apunta en el bloque el tiempo parado (o que llegó al límite). */

@@ -474,7 +474,7 @@ label.casilla>span{flex:1;min-width:0;line-height:1.35}
 /* Carena · app instalable. Sustituye a google.script.run: las mismas llamadas viajan por HTTPS a la puerta de Carena
    con la llave de este dispositivo. Sin llave, pide el código de vincular. La llave no sale nunca en una dirección. */
 (function () {
-  var API = 'https://script.google.com/macros/s/AKfycbxtLs2MiSr52HQPnSsGSvvdAmWpP6Dtfc5g6NQlk-DboxpCTOpl31e71q6lfHcmJ_KL/exec', KT = 'carena.llave.v1', KN = 'carena.dispositivo.v1', VERSION = '0.10.1';
+  var API = 'https://script.google.com/macros/s/AKfycbxtLs2MiSr52HQPnSsGSvvdAmWpP6Dtfc5g6NQlk-DboxpCTOpl31e71q6lfHcmJ_KL/exec', KT = 'carena.llave.v1', KN = 'carena.dispositivo.v1', VERSION = '0.11.0';
   function leer(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function poner(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   function pedir(cuerpo) {
@@ -587,7 +587,7 @@ var App = (function () {
   var I = {};
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var VERSION = '0.10.1', T0 = Date.now();
+  var VERSION = '0.11.0', T0 = Date.now();
 
   // ---------- Utilidades ----------
   var memoria = {};
@@ -2432,7 +2432,7 @@ var App = (function () {
   }
   function formCond(id) {
     var cid = S.cli, x = id ? S.snap.condiciones.filter(function (c) { return c.id === id; })[0] : { estado: 'por confirmar' }, L = listas();
-    var etqs = S.snap.vigilancia.map(function (v) { return [v.etiqueta, v.condicion + ' (' + v.etiqueta + ')']; });
+    var etqs = S.snap.vigilancia.filter(function (v) { return !v.sustituida || v.etiqueta === x.etiqueta; }).map(function (v) { return [v.etiqueta, v.condicion + ' (' + v.etiqueta + ')']; });
     modal('<h3>' + (id ? 'Condición' : 'Condición nueva') + '</h3><div class="sub">' + esc(nombreCli(cid)) + '</div>' +
       '<div class="campo"><label>Cómo la dirías</label><input type="text" id="c-cond" value="' + esc(x.condicion) + '" placeholder="Hombro izquierdo doloroso"></div>' +
       '<div class="rejilla"><div class="campo"><label>Zona</label><input type="text" id="c-zona" value="' + esc(x.zona) + '"></div><div class="campo"><label>Lado</label><select id="c-lado">' + opts(L.lado || [], x.lado, '—') + '</select></div>' +
@@ -2510,7 +2510,7 @@ var App = (function () {
   function valSet(k, v) { S.val[k] = v; }
   // ---- B2: revisión de condiciones, obligatoria en cada valoración ----
   function condActivas(cid) { return (I.cond[cid] || []).filter(function (x) { return (x.estado === 'confirmada' || x.estado === 'por confirmar') && !/-ficha$/.test(x.id); }); }
-  function etiquetasVig() { return S.snap.vigilancia.filter(function (v) { return v.estado !== 'retirada'; }).map(function (v) { return [v.etiqueta, v.etiqueta + (v.condicion && v.condicion !== v.etiqueta ? ' · ' + v.condicion : '')]; })
+  function etiquetasVig() { return S.snap.vigilancia.filter(function (v) { return v.estado !== 'retirada' && !v.sustituida; }).map(function (v) { return [v.etiqueta, v.etiqueta + (v.condicion && v.condicion !== v.etiqueta ? ' · ' + v.condicion : '')]; })
     .sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }); }
   function htmlRevision(cid) {
     var R = S.val.rev, cs = condActivas(cid), relaja = false;
@@ -2661,7 +2661,7 @@ var App = (function () {
       '<div class="campo"><label>Pareja (si entrena con alguien)</label><select id="a-pareja">' + opts(otros, '', 'Entrena solo') + '</select></div><div class="campo"><label>Cómo lo escribes en tu horario</label><input type="text" id="a-etq" placeholder="Para que salga en Hoy"></div>' +
       '<div class="campo"><label>Días, hora y duración</label><input type="text" id="a-hor" placeholder="L y X 10:00, 60 min"></div><div class="campo"><label>Consentimiento firmado el</label><input type="date" id="a-cons"></div></div>' +
       '<div class="campo"><label>Objetivos</label><textarea id="a-obj"></textarea></div><div class="campo"><label>Condiciones que cuenta (una por línea; entran «por confirmar»)</label><textarea id="a-cond" placeholder="Rodilla derecha operada (2024)&#10;Tensión alta con medicación"></textarea></div>' +
-      htmlAltaV4() +
+      htmlAltaV4() + htmlAltaCarena() +
       '<div class="nota n">Crea el código siguiente, su carpeta en «1 Clientes/Activos» y sus condiciones por confirmar. Con «también en v4»: su ficha, su fila en PERFILES y en el PANEL, y en Carena su techo de RPE, límites y contraindicaciones; la sincronización enlaza la ficha a este código (no lo duplica). Su primer mes lo generas en v4, como siempre. Con el consentimiento firmado, sube la foto desde su ficha (Documento).</div>' +
       '<div id="a-estado"></div><div class="pie-modal"><button class="btn pri" id="a-ok" onclick="App.guardarAlta()">' + ico('alta') + (S.altaInv ? 'Activar el alta' : 'Dar de alta') + '</button></div></div>';
     if (S.altaInv) prepararRevision();
@@ -2677,15 +2677,34 @@ var App = (function () {
       sel('a-car', 'Cardio progresivo previo', ['no', 'sí'], 'no') + '<div class="campo"><label for="a-ini">Fecha de inicio</label><input type="date" id="a-ini" value="' + hoyIso() + '"></div></div>' +
       '<div class="campo"><label>Contraindicaciones (las etiquetas de v4)</label><label class="casilla"><input type="checkbox" id="a-ninguna" onchange="App.altaNinguna(this.checked)"><span><b>Ninguna</b></span></label>' +
       (voc.length ? Object.keys(cats).sort().map(function (c) { return '<div class="sub" style="margin-top:10px;font-weight:600">' + esc(c) + '</div><div class="contras">' + cats[c].map(function (t) {
-        return '<label class="casilla"><input type="checkbox" name="a-contra" value="' + esc(t) + '"><span>' + esc(t.replace(/_/g, ' ')) + '</span></label>'; }).join('') + '</div>'; }).join('')
+        return '<label class="casilla"><input type="checkbox" name="a-contra" value="' + esc(t) + '" onchange="App.altaV4Carena(this.value,this.checked)"><span>' + esc(t.replace(/_/g, ' ')) + '</span></label>'; }).join('') + '</div>'; }).join('')
         : '<div class="nota a">No tengo la lista de contraindicaciones de v4 en este aparato: pulsa Actualizar con conexión y vuelve a abrir el alta.</div>') + '</div></div>';
   }
   function altaV4(on) { var c = $('a-v4c'); if (c) c.hidden = !on; }
+  // B3 en el alta: etiquetas por patología de Carena (las antiguas, sustituidas, ya no se ofrecen aquí)
+  var V4_CARENA = { lumbar_irritable: ['lumbalgia_inespecifica'], lumbar_mecanica_leve: ['lumbalgia_inespecifica'], hernia_lumbar: ['hernia_discal_lumbar'],
+    cervical_irritable: ['cervicalgia_cronica'], cervical_irritable_derecho: ['cervicalgia_cronica'], hernia_cervical: ['radiculopatia_cervical'], hombro_doloroso: ['tendinopatia_manguito'],
+    menisco_lesionado: ['menisco_degenerativo'], menisco_operado: ['meniscectomia'], artrosis_manos_pies: ['artrosis_mano', 'artrosis_pie_tobillo'], cardiopatia_betabloq: ['cardiopatia', 'betabloqueante'],
+    enfisema: ['epoc'], trombosis_postromb: ['sindrome_postrombotico'], fumadora: ['fumador'], obesidad_moderada: ['obesidad'], obesidad_severa: ['obesidad'], escoliosis: ['escoliosis_adulto'],
+    estenosis_lumbar_op: ['estenosis_lumbar_operada'], hernia_inguinal_op: ['hernia_inguinal_operada'] };
+  function etiquetasCarena() { return (S.snap.vigilancia || []).filter(function (v) { return v.estado === 'aprobada' && !v.sustituida; }); }
+  function htmlAltaCarena() {
+    var vs = etiquetasCarena(), zonas = {};
+    vs.forEach(function (v) { var z = v.zona || 'general'; (zonas[z] = zonas[z] || []).push(v); });
+    return '<div class="v4tit">Condiciones en Carena</div><div class="sub">Etiquetas por patología: lo que vigila Carena (entran confirmadas). Las de v4 son para su ficha y su generador; al marcar una de v4 se marca aquí su equivalente. Si una de v4 es antigua y lo que marques aquí no cubre todo lo que restringía, Carena la mantiene también.</div>' +
+      (vs.length ? Object.keys(zonas).sort().map(function (z) { return '<div class="sub" style="margin-top:10px;font-weight:600">' + esc(z.charAt(0).toUpperCase() + z.slice(1)) + '</div><div class="contras">' +
+        zonas[z].sort(function (a, b) { return (a.condicion || a.etiqueta) < (b.condicion || b.etiqueta) ? -1 : 1; }).map(function (v) {
+          return '<label class="casilla"><input type="checkbox" name="a-cet" value="' + esc(v.etiqueta) + '"><span>' + esc(v.condicion || v.etiqueta.replace(/_/g, ' ')) + '</span></label>'; }).join('') + '</div>'; }).join('')
+        : '<div class="nota a">No tengo las etiquetas de Carena en este aparato: pulsa Actualizar con conexión y vuelve a abrir el alta.</div>');
+  }
+  function marcarCarena(t) { var x = document.querySelector('input[name=a-cet][value="' + t + '"]'); if (x) x.checked = true; return !!x; }
+  function altaV4Carena(t, on) { if (on) (V4_CARENA[t] || [t]).forEach(marcarCarena); }
   function altaNinguna(on) { [].forEach.call(document.querySelectorAll('input[name=a-contra]'), function (x) { if (on) x.checked = false; x.disabled = on; }); }
   function guardarAlta() {
     if (!enLinea()) { toast('El alta necesita conexión'); return; }
     var d = { nombre: val('a-nombre'), telefono: val('a-tel'), nacimiento: val('a-nac'), sexo: val('a-sexo'), email: val('a-email'), sesionesSemana: val('a-ses'), pareja: val('a-pareja'),
-              etiqueta: val('a-etq'), horario: val('a-hor'), consentimiento: val('a-cons'), objetivos: val('a-obj'), condiciones: val('a-cond').split('\n') };
+              etiqueta: val('a-etq'), horario: val('a-hor'), consentimiento: val('a-cons'), objetivos: val('a-obj'), condiciones: val('a-cond').split('\n'),
+              carena: [].map.call(document.querySelectorAll('input[name=a-cet]:checked'), function (x) { return x.value; }) };
     if (d.nombre.split(/\s+/).length < 2) { toast('Escribe nombre y apellido'); return; }
     if ($('a-v4') && $('a-v4').checked) {
       var contras = $('a-ninguna').checked ? ['ninguna'] : [].map.call(document.querySelectorAll('input[name=a-contra]:checked'), function (x) { return x.value; });
@@ -2812,7 +2831,7 @@ var App = (function () {
       .withFailureHandler(function (e) { toast(String(e && e.message || e)); }).apiInvitaciones(id);
   }
   function decidirCu(id, v) { S.altaDec = S.altaDec || {}; S.altaDec[id] = v; var c = (S.altaInv.cuestionarios || []).filter(function (x) { return x.id === id; })[0];
-    var m = c && /\[([a-z_]+)\]/.exec(c.propuesta || ''); if (m) { var x = document.querySelector('input[name=a-contra][value="' + m[1] + '"]'); if (x) x.checked = v === 'aceptada'; }
+    var m = c && /\[([a-z_]+)\]/.exec(c.propuesta || ''); if (m) { [].forEach.call(document.querySelectorAll('input[name=a-contra][value="' + m[1] + '"],input[name=a-cet][value="' + m[1] + '"]'), function (x) { x.checked = v === 'aceptada'; }); }
     [].forEach.call(document.querySelectorAll('[data-cu="' + id + '"]'), function (b) { b.classList.toggle('pri', b.getAttribute('data-v') === v); }); }
   function vincularAlta(inv, cid) {
     google.script.run.withSuccessHandler(function () { cerrarModal(); toast('Documentos y cuestionarios pasados a ' + cid); })
@@ -2825,8 +2844,11 @@ var App = (function () {
     set('a-hor', e.disponibilidad || ''); set('a-obj', [(e.objetivos || []).join(', '), e.objetivosTexto].filter(Boolean).join('. '));
     var voc = (S.snap.v4vocab || []).map(function (t) { return t.tag; }), lineas = [];
     (s.declaradas || []).forEach(function (c) {
-      var x = c.etiqueta && voc.indexOf(c.etiqueta) >= 0 ? document.querySelector('input[name=a-contra][value="' + c.etiqueta + '"]') : null;
-      if (x) x.checked = true; else lineas.push(c.texto + (c.etiqueta ? ' (etiqueta propuesta: ' + c.etiqueta + ')' : ''));
+      var hecho = false;
+      String(c.etiqueta || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean).forEach(function (t) { if (marcarCarena(t)) hecho = true; });
+      var x = c.v4 && voc.indexOf(c.v4) >= 0 ? document.querySelector('input[name=a-contra][value="' + c.v4 + '"]') : null;
+      if (x) { x.checked = true; hecho = true; }
+      if (!hecho) lineas.push(c.texto + (c.etiqueta ? ' (etiqueta propuesta: ' + c.etiqueta + ')' : ''));
     });
     if (s.otras) lineas.push(s.otras); if (s.operaciones) lineas.push('Operaciones: ' + s.operaciones); if (s.medicacion) lineas.push('Medicación: ' + s.medicacion);
     set('a-cond', lineas.join('\n'));
@@ -3193,7 +3215,7 @@ var App = (function () {
   document.addEventListener('DOMContentLoaded', arrancar);
 
   return { ir: ir, dia: cambiarDia, diaEn: diaEn, noSeHizo: noSeHizo, nshMotivo: nshMotivo, guardarNoSeHizo: guardarNoSeHizo, deshacerVisita: deshacerVisita,
-    verVideo: verVideo, editarVideo: editarVideo, guardarVideo: guardarVideo, altaV4: altaV4, altaNinguna: altaNinguna, crono: crono, cronoIr: cronoIr, cronoCero: cronoCero, cronoModo: cronoModo, cronoMas: cronoMas, cronoPre: cronoPre, cronoMin: cronoMin, empezar: empezarOSeguir, sinCita: sinCita, sinCitaOk: sinCitaOk, marcar: marcar, quitar: quitar, todo: todoComoEstaba,
+    verVideo: verVideo, editarVideo: editarVideo, guardarVideo: guardarVideo, altaV4: altaV4, altaV4Carena: altaV4Carena, altaNinguna: altaNinguna, crono: crono, cronoIr: cronoIr, cronoCero: cronoCero, cronoModo: cronoModo, cronoMas: cronoMas, cronoPre: cronoPre, cronoMin: cronoMin, empezar: empezarOSeguir, sinCita: sinCita, sinCitaOk: sinCitaOk, marcar: marcar, quitar: quitar, todo: todoComoEstaba,
            igual: function () { S.reg.igual = !S.reg.igual; guardarReg(); pintarSesion(); }, cerrar: cerrar, pendientesReg: pendientesReg, cambiar: abrirCambio,
            setEdit: setEdit, setCarga: setCarga, setCargaTexto: setCargaTexto, guardarCambio: guardarCambio, buscarEj: buscarEj, filtrarEj: filtrarEj,
            elegirEj: elegirEj, setBloque: setBloque, volverCambio: volverCambio, anadir: function (cid) { buscarEj('anadir', cid); }, repetir: repetir,

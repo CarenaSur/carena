@@ -115,6 +115,8 @@ textarea{min-height:70px;resize:vertical}
 .lista-ej button{display:block;width:100%;text-align:left;padding:10px 12px;border-top:1px solid var(--piedra-cl)}
 .lista-ej button:first-child{border-top:0}
 .lista-ej button.on{background:var(--piedra-cl)}
+.lista-ej label.item{padding:10px 12px;border-top:1px solid var(--piedra-cl);cursor:pointer}.lista-ej label.item:first-child{border-top:0}
+.cta-fila .nombre b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .grupo-carga{margin-top:6px}
 .grupo-carga span{display:block;font-size:12px;color:var(--sec);margin:6px 0 4px}
 .tabla{width:100%;border-collapse:collapse;font-size:14px}
@@ -440,6 +442,7 @@ label.casilla>span{flex:1;min-width:0;line-height:1.35}
   <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
   <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-euro" viewBox="0 0 24 24"><path d="M18 6.5A7 7 0 1 0 18 17.5"/><path d="M4 10.5h9M4 13.5h9"/></symbol>
   <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
 </svg>
 <div id="splash" aria-hidden="true"><svg width="104" height="104" viewBox="0 0 120 120"><line x1="6" y1="80" x2="114" y2="80" pathLength="1"/><path d="M6 106 C 50 106 60 36 114 22" pathLength="1"/></svg></div>
@@ -455,6 +458,7 @@ label.casilla>span{flex:1;min-width:0;line-height:1.35}
   <button class="tab" data-v="pendientes" onclick="App.ir('pendientes')"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg><span>Pendientes</span> <span class="badge" id="badge"></span></button>
   <button class="tab" data-v="clientes" onclick="App.ir('clientes')"><svg class="ico" aria-hidden="true"><use href="#i-personas"/></svg><span>Clientes</span></button>
   <button class="tab" data-v="catalogo" onclick="App.ir('catalogo')"><svg class="ico" aria-hidden="true"><use href="#i-pesa"/></svg><span>Catálogo</span></button>
+  <button class="tab" data-v="cuentas" onclick="App.ir('cuentas')"><svg class="ico" aria-hidden="true"><use href="#i-euro"/></svg><span>Cuentas</span></button>
 </nav>
 <main id="main"><div class="esq" style="height:78px;width:min(420px,70%)"></div><div class="esq" style="height:64px"></div><div class="esq" style="height:108px"></div><div class="esq" style="height:108px"></div><div class="esq" style="height:108px"></div><span class="sr">Cargando tus datos…</span></main>
 <div id="capa"></div>
@@ -469,7 +473,7 @@ var App = (function () {
   var I = {};
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var VERSION = '0.14.0', T0 = Date.now();
+  var VERSION = '0.15.0', T0 = Date.now();
 
   // ---------- Utilidades ----------
   var memoria = {};
@@ -700,6 +704,35 @@ var App = (function () {
       pe.encargos = pe.encargos || {}; var ke = d.cliente + '|' + d.fecha;
       if (d.enfoque || d.formato) pe.encargos[ke] = { enfoque: d.enfoque || '', formato: d.formato || '', parametros: d.parametros || null }; else delete pe.encargos[ke];
     }
+    else if (op.tipo === 'cuentas') {                    // Cuentas: se ve ya; el servidor lo confirma al rehacer el resumen
+      var x = s.cuentas; if (!x || x.error) return;
+      var por = function (l, id) { return l.filter(function (r) { return r.id === id; })[0] || null; };
+      var nn = function (v) { return v === '' || v === null || v === undefined ? null : num(v); };
+      if (d.accion === 'cuenta') {
+        var cu = por(x.cuentas, d.id), cc = d.campos || {};
+        if (!cu) { cu = { id: d.id, nombre: '', clientes: [], tarifa: 'por sesión', precio: null, servicio: '', estado: 'activa', orden: null, notas: '' }; x.cuentas.push(cu); }
+        if ('Nombre' in cc) cu.nombre = cc['Nombre']; if ('Clientes' in cc) cu.clientes = String(cc['Clientes']).split(/[,;]/).map(function (t) { return t.trim(); }).filter(Boolean);
+        if ('Tarifa' in cc) cu.tarifa = cc['Tarifa']; if ('Precio' in cc) cu.precio = nn(cc['Precio']); if ('Servicio' in cc) cu.servicio = cc['Servicio'];
+        if ('Estado' in cc) cu.estado = cc['Estado']; if ('Orden' in cc) cu.orden = nn(cc['Orden']); if ('Notas' in cc) cu.notas = cc['Notas'];
+      }
+      else if (d.accion === 'mes') {
+        var idm = 'CM-' + d.cuenta + '-' + d.mes.replace('-', ''), fm = por(x.meses, idm);
+        if (!fm) { fm = { id: idm, cuenta: d.cuenta, mes: d.mes, sesiones: null, precio: null, notas: '' }; x.meses.push(fm); }
+        if ('sesiones' in d) fm.sesiones = nn(d.sesiones); if ('precio' in d) fm.precio = nn(d.precio); if ('notas' in d) fm.notas = d.notas || '';
+      }
+      else if (d.accion === 'resumen') {
+        var rm = x.resumen.filter(function (r) { return r.mes === d.mes; })[0];
+        if (!rm) { rm = { mes: d.mes, aFacturar: null, notas: '' }; x.resumen.push(rm); }
+        if ('aFacturar' in d) rm.aFacturar = nn(d.aFacturar); if ('notas' in d) rm.notas = d.notas || '';
+      }
+      else if (d.accion === 'cobro' || d.accion === 'gasto') {
+        var lc = d.accion === 'cobro' ? 'cobros' : 'gastos';
+        var viejo = x[lc].filter(function (r) { return r.id === d.id; })[0];
+        x[lc] = x[lc].filter(function (r) { return r.id !== d.id; });
+        if (!d.anular) x[lc].push(d.accion === 'cobro' ? { id: d.id, cuenta: d.cuenta, mes: d.mes, fecha: d.fecha || '', importe: nn(d.importe), forma: d.forma, notas: d.notas || '' }
+                                                       : { id: d.id, mes: d.mes, concepto: d.concepto, categoria: d.categoria || '', importe: nn(d.importe), fijo: d.fijo === true, notas: d.notas || '', factura: 'factura' in d ? d.factura || '' : (viejo && viejo.factura) || '' });
+      }
+    }
     else if (op.tipo === 'aviso') s.avisos = (s.avisos || []).filter(function (a) { return (d.ids || []).indexOf(a.id) < 0; });
     else if (op.tipo === 'manana') s.preguntas = (s.preguntas || []).filter(function (p) { return p.fila !== d.fila; });
     else if (op.tipo === 'valoracion') {
@@ -811,7 +844,7 @@ var App = (function () {
     if (!S.snap) return;
     $('tabs').classList.toggle('oculto', S.vista === 'sesion');
     var f = { hoy: pintarHoy, sesion: pintarSesion, pendientes: pintarPendientes, clientes: pintarClientes, cliente: pintarCliente, seguridad: pintarSeguridad,
-              valoracion: pintarValoracion, alta: pintarAlta, catalogo: pintarCatalogo }[S.vista];
+              valoracion: pintarValoracion, alta: pintarAlta, catalogo: pintarCatalogo, cuentas: pintarCuentas }[S.vista];
     (f || pintarHoy)();
     pintarBadge(); fueraSplash();
     if (S.vista !== 'sesion' && CR.abierto && !CR.corre) { CR.abierto = false; crPintar(); }
@@ -821,6 +854,223 @@ var App = (function () {
   function pintarBadge() {
     var n = paraHoy().total, b = $('badge'), t = n ? String(n) : '';
     if (b.textContent !== t) { b.textContent = t; b.classList.remove('bote'); void b.offsetWidth; if (t) b.classList.add('bote'); }
+  }
+
+  // ---------- Cuentas (30/11/2026): quién te paga, sesiones del mes, cobros, «A facturar» y gastos ----------
+  var MESES_N = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var FORMAS = ['bizum', 'transferencia', 'efectivo'];
+  function mesTxt(m) { var p = m.split('-'); return MESES_N[Number(p[1]) - 1] + ' ' + p[0]; }
+  function mesMas(m, n) { var p = m.split('-').map(Number), d = new Date(p[0], p[1] - 1 + n, 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function eur(v) { var n = num(v); if (n === null) return '—'; return n.toLocaleString('es-ES', { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'; }
+  function CT() { return S.snap && S.snap.cuentas; }
+  function suma(l, f) { return l.reduce(function (a, x) { return a + (num(f(x)) || 0); }, 0); }
+  /** Lo de una cuenta en un mes: sesiones (las tuyas o las que cuenta Carena), precio, total y lo cobrado. */
+  function ctaDelMes(c, m) {
+    var x = CT(), fila = x.meses.filter(function (r) { return r.cuenta === c.id && r.mes === m; })[0] || null;
+    var auto = (x.auto[c.id] || {})[m] || 0, aMano = !!(fila && fila.sesiones !== null && fila.sesiones !== undefined);
+    var ses = aMano ? fila.sesiones : auto, precio = fila && fila.precio !== null && fila.precio !== undefined ? fila.precio : c.precio;
+    var total = precio === null || precio === undefined ? 0 : c.tarifa === 'cuota mensual' ? precio : ses * precio;
+    var cobros = x.cobros.filter(function (r) { return r.cuenta === c.id && r.mes === m; });
+    return { fila: fila, auto: auto, aMano: aMano, sesiones: ses, precio: precio, total: total, cobros: cobros, cobrado: suma(cobros, function (r) { return r.importe; }) };
+  }
+  function cuentasDelMes(m) {
+    var x = CT();
+    return x.cuentas.filter(function (c) {
+      return c.estado !== 'baja' || x.meses.some(function (r) { return r.cuenta === c.id && r.mes === m; }) || x.cobros.some(function (r) { return r.cuenta === c.id && r.mes === m; });
+    }).sort(function (a, b) { return (a.orden === null ? 999 : a.orden) - (b.orden === null ? 999 : b.orden) || (a.nombre < b.nombre ? -1 : 1); });
+  }
+  function pintarCuentas() {
+    $('titulo').textContent = 'Cuentas';
+    var x = CT();
+    if (!x) { $('main').innerHTML = '<div class="vacio">Las cuentas aún no están en Carena.</div>'; return; }
+    if (x.error) { $('main').innerHTML = '<div class="vacio">No se pudieron leer las cuentas: ' + esc(x.error) + '</div>'; return; }
+    var m = S.ctaMes || (S.ctaMes = hoyIso().slice(0, 7)), dentro = m >= x.desde && m <= x.hasta;
+    var filas = cuentasDelMes(m).map(function (c) { return { c: c, d: ctaDelMes(c, m) }; });
+    var total = suma(filas, function (f) { return f.d.total; }), cobrado = suma(filas, function (f) { return f.d.cobrado; });
+    var res = x.resumen.filter(function (r) { return r.mes === m; })[0] || {}, af = res.aFacturar === undefined ? null : res.aFacturar;
+    var gastos = x.gastos.filter(function (g) { return g.mes === m; }), totG = suma(gastos, function (g) { return g.importe; });
+    var h = [];
+    h.push('<div class="hero"><div><div class="hero-sub" style="display:flex;gap:8px;align-items:center"><button class="btn mini" onclick="App.ctaMes(-1)" aria-label="Mes anterior"' + (mesMas(m, -1) < x.desde ? ' disabled' : '') + '>‹</button>' +
+      '<button class="btn mini" onclick="App.ctaMes(1)" aria-label="Mes siguiente"' + (mesMas(m, 1) > x.hasta ? ' disabled' : '') + '>›</button>' + (m !== hoyIso().slice(0, 7) ? '<button class="enlace" onclick="App.ctaMes(0)">Este mes</button>' : '') + '</div>' +
+      '<h1>' + esc(mesTxt(m).charAt(0).toUpperCase() + mesTxt(m).slice(1)) + '</h1><div class="hero-res">' + filas.length + (filas.length === 1 ? ' cuenta' : ' cuentas') + ' · ' + suma(filas, function (f) { return f.d.sesiones; }) + ' sesiones</div></div></div>');
+    if (!dentro) h.push('<div class="nota a">Este mes queda fuera de lo que trae la app (de ' + esc(mesTxt(x.desde)) + ' a ' + esc(mesTxt(x.hasta)) + ').</div>');
+    h.push('<div class="card"><div class="kpi">' +
+      '<div>Total del mes<b>' + eur(total) + '</b></div>' +
+      '<div>A facturar<b><button class="enlace" onclick="App.ctaAFacturar()" style="font:inherit;color:inherit">' + (af === null ? 'Poner' : eur(af)) + '</button></b></div>' +
+      '<div>Total − a facturar<b>' + (af === null ? '—' : eur(total - af)) + '</b></div>' +
+      '<div>Gastos<b>' + eur(totG) + '</b></div><div>Total − gastos<b>' + eur(total - totG) + '</b></div>' +
+      '<div>Cobrado<b>' + eur(cobrado) + '</b></div><div>Pendiente de cobro<b>' + eur(Math.max(0, total - cobrado)) + '</b></div></div></div>');
+    h.push('<div class="sec-prop" style="display:flex;justify-content:space-between;align-items:center"><span>Clientes</span><button class="btn mini" onclick="App.ctaEditar(\'\')">' + ico('mas') + 'Nueva cuenta</button></div>');
+    if (!filas.length) h.push('<div class="vacio">Sin cuentas este mes.</div>');
+    filas.forEach(function (f) {
+      var c = f.c, d = f.d, formas = d.cobros.map(function (r) { return r.forma; }).filter(function (v, i, l) { return v && l.indexOf(v) === i; });
+      var pend = d.total - d.cobrado, chips = [];
+      if (!c.clientes.length && c.tarifa !== 'cuota mensual') chips.push('<span class="chip a">sin clientes enlazados</span>');
+      if (c.estado === 'baja') chips.push('<span class="chip">de baja</span>');
+      if (d.total > 0 && d.cobrado >= d.total - 0.005) chips.push('<span class="chip v">' + ico('check') + 'cobrado</span>');
+      else if (d.cobrado > 0) chips.push('<span class="chip o">falta ' + eur(pend) + '</span>');
+      h.push('<button class="card cta-fila" style="display:block;width:100%;text-align:left" onclick="App.ctaAbrir(\'' + c.id + '\')"><div class="nombre" style="display:flex;justify-content:space-between;gap:8px"><span>' + esc(c.nombre) + '</span><b>' + eur(d.total) + '</b></div>' +
+        '<div class="sub">' + (c.tarifa === 'cuota mensual' ? 'Cuota mensual ' + eur(d.precio) : d.sesiones + (d.sesiones === 1 ? ' sesión' : ' sesiones') + (d.aMano ? ' (a mano)' : '') + ' × ' + eur(d.precio)) +
+        (d.cobrado ? ' · cobrado ' + eur(d.cobrado) + (formas.length ? ' (' + esc(formas.join(', ')) + ')' : '') : '') + '</div>' + (chips.length ? '<div class="chips" style="margin-top:4px">' + chips.join('') + '</div>' : '') + '</button>');
+    });
+    var previos = x.gastos.filter(function (g) { return g.mes === mesMas(m, -1) && g.fijo; });
+    h.push('<div class="sec-prop" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><span>Gastos · ' + eur(totG) + '</span><span style="display:flex;gap:6px;flex-wrap:wrap">' +
+      (!gastos.length && previos.length ? '<button class="btn mini" onclick="App.ctaTraerFijos()">Traer los fijos de ' + esc(MESES_N[Number(mesMas(m, -1).slice(5)) - 1]) + '</button>' : '') +
+      '<button class="btn mini" onclick="App.ctaGasto(\'\')">' + ico('mas') + 'Añadir gasto</button></span></div>');
+    h.push(gastos.length ? '<div class="card"><table class="tabla" style="width:100%">' + gastos.map(function (g) {
+      return '<tr><td><button class="enlace" onclick="App.ctaGasto(\'' + g.id + '\')" style="text-align:left">' + esc(g.concepto) + '</button>' + (g.categoria ? '<div class="sub">' + esc(g.categoria) + '</div>' : '') + '</td><td class="sub">' + (g.fijo ? 'fijo' : '') + (g.factura ? ' <a href="' + esc(g.factura) + '" target="_blank" rel="noopener" aria-label="Ver la factura">' + ico('doc') + '</a>' : '') + '</td><td style="text-align:right">' + eur(g.importe) + '</td></tr>';
+    }).join('') + '</table></div>' : '<div class="vacio">Sin gastos este mes.</div>');
+    $('main').innerHTML = h.join('');
+  }
+  function ctaMes(n) { var x = CT(); var m = n === 0 ? hoyIso().slice(0, 7) : mesMas(S.ctaMes || hoyIso().slice(0, 7), n); if (x && (m < x.desde || m > x.hasta) && n !== 0) return; S.ctaMes = m; pintar(); animar(n > 0 ? 'an-dia-a' : 'an-dia-b'); }
+  function ctaCuenta(id) { return (CT().cuentas || []).filter(function (c) { return c.id === id; })[0] || null; }
+  function ctaAbrir(id) {
+    var c = ctaCuenta(id); if (!c) return;
+    var m = S.ctaMes, d = ctaDelMes(c, m), pend = Math.max(0, d.total - d.cobrado);
+    S.cta = { id: id, forma: '' };
+    var h = '<h3>' + esc(c.nombre) + '</h3><div class="sub">' + esc(mesTxt(m)) + ' · ' + (c.clientes.length ? esc(c.clientes.map(nombreCli).join(' y ')) : 'sin clientes enlazados') + ' · ' + esc(c.tarifa) + (c.precio !== null ? ' ' + eur(c.precio) : '') + '</div>';
+    if (c.tarifa !== 'cuota mensual') h += '<div class="campo"><label for="cta-ses">Sesiones del mes</label><input type="number" inputmode="decimal" min="0" step="1" id="cta-ses" value="' + (d.aMano ? esc(String(d.sesiones)) : '') + '" placeholder="' + d.auto + ' (las que cuenta Carena)">' +
+      '<div class="sub" style="margin-top:4px">Carena cuenta ' + d.auto + ' de lo registrado' + (c.clientes.length > 1 ? ' (en pareja, una por día)' : '') + '. Déjalo vacío para usar ese número.</div></div>';
+    h += '<div class="campo"><label for="cta-pre">Precio este mes (IVA incluido)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="cta-pre" value="' + (d.fila && d.fila.precio !== null && d.fila.precio !== undefined ? esc(String(d.fila.precio)) : '') + '" placeholder="' + (c.precio === null ? '' : esc(String(c.precio))) + ' (el de la cuenta)"></div>' +
+      '<div class="acciones" style="margin:6px 0 0"><button class="btn mini pri" onclick="App.ctaGuardarMes()">Guardar sesiones y precio</button><button class="btn mini" onclick="App.ctaEditar(\'' + c.id + '\')">Editar la cuenta</button></div>';
+    h += '<div class="sec-prop">Cobros · ' + eur(d.cobrado) + ' de ' + eur(d.total) + '</div>' + (d.cobros.length ? '<table class="tabla" style="width:100%">' + d.cobros.map(function (r) {
+      return '<tr><td>' + esc(r.fecha ? fechaCorta(r.fecha) : '') + '</td><td>' + esc(r.forma) + (r.notas ? '<div class="sub">' + esc(r.notas) + '</div>' : '') + '</td><td style="text-align:right">' + eur(r.importe) + '</td><td style="text-align:right"><button class="btn mini" onclick="App.ctaAnularCobro(\'' + r.id + '\')">Anular</button></td></tr>';
+    }).join('') + '</table>' : '<div class="sub">Sin cobros este mes.</div>');
+    h += '<div class="campo"><label>Apuntar cobro</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="number" inputmode="decimal" min="0" step="0.01" id="cob-imp" value="' + (pend ? esc(String(Math.round(pend * 100) / 100)) : '') + '" placeholder="Importe" style="flex:1;min-width:110px">' +
+      '<input type="date" id="cob-fecha" value="' + hoyIso() + '" style="flex:1;min-width:140px"></div><div class="opciones" id="cob-forma" style="margin-top:8px">' + FORMAS.map(function (f, i) { return '<button class="op" onclick="App.ctaFormaCobro(' + i + ')">' + esc(f.charAt(0).toUpperCase() + f.slice(1)) + '</button>'; }).join('') + '</div>' +
+      '<input type="text" id="cob-nota" placeholder="Nota (opcional)" style="margin-top:8px"></div>';
+    h += '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cerrar</button><button class="btn pri" id="cob-ok" disabled onclick="App.ctaCobrar()">Apuntar cobro</button></div>';
+    modal(h);
+  }
+  function ctaFormaCobro(i) { S.cta.forma = FORMAS[i]; [].forEach.call(document.querySelectorAll('#cob-forma .op'), function (b, k) { b.classList.toggle('on', k === i); }); $('cob-ok').disabled = false; }
+  function ctaGuardarMes() {
+    var c = ctaCuenta(S.cta.id), d = { accion: 'mes', cuenta: c.id, mes: S.ctaMes };
+    var ses = $('cta-ses') ? val('cta-ses') : null, pre = val('cta-pre');
+    if (ses !== null) { if (ses !== '' && !(num(ses) >= 0)) { toast('Sesiones no válidas'); return; } d.sesiones = ses === '' ? '' : num(ses); }
+    if (pre !== '' && !(num(pre) >= 0)) { toast('Precio no válido'); return; }
+    d.precio = pre === '' ? '' : num(pre);
+    hacer('cuentas', d); toast('Guardado' + (enLinea() ? '' : ' · se sube en cuanto haya red')); ctaAbrir(c.id); pintarCuentasSiToca();
+  }
+  function ctaCobrar() {
+    var c = ctaCuenta(S.cta.id), imp = num(val('cob-imp')), fecha = val('cob-fecha');
+    if (!(imp > 0)) { toast('Pon el importe'); return; }
+    if (!S.cta.forma) { toast('Elige cómo te ha pagado'); return; }
+    hacer('cuentas', { accion: 'cobro', id: uid('COB'), cuenta: c.id, mes: S.ctaMes, fecha: /^\d{4}-\d\d-\d\d$/.test(fecha) ? fecha : hoyIso(), importe: imp, forma: S.cta.forma, notas: val('cob-nota') });
+    toast('Cobro apuntado: ' + eur(imp) + ' · ' + S.cta.forma); ctaAbrir(c.id); pintarCuentasSiToca();
+  }
+  function ctaAnularCobro(id) {
+    var id0 = S.cta.id;
+    modal('<h3>Anular el cobro</h3><div class="sub">Queda en tus hojas como anulado (no se borra) y deja de contar.</div><div class="pie-modal"><button class="btn" onclick="App.ctaAbrir(\'' + id0 + '\')">Volver</button><button class="btn peligro" onclick="App.ctaAnularCobroYa(\'' + id + '\')">Anular</button></div>');
+  }
+  function ctaAnularCobroYa(id) { hacer('cuentas', { accion: 'cobro', id: id, anular: true }); toast('Cobro anulado'); ctaAbrir(S.cta.id); pintarCuentasSiToca(); }
+  function pintarCuentasSiToca() { if (S.vista === 'cuentas') pintarCuentas(); }
+  function ctaEditar(id) {
+    var c = id ? ctaCuenta(id) : null, enOtra = {};
+    CT().cuentas.forEach(function (x) { if (!c || x.id !== c.id) x.clientes.forEach(function (cid) { enOtra[cid] = x.nombre; }); });
+    S.ctaEd = { id: id || uid('CTA') };
+    var act = clientesActivos().slice().sort(function (a, b) { return norm(a.nombre) < norm(b.nombre) ? -1 : 1; }), sel = c ? c.clientes : [];
+    modal('<h3>' + (c ? 'Editar la cuenta' : 'Nueva cuenta') + '</h3>' +
+      '<div class="campo"><label for="ce-nom">Nombre (como la llamas en tus cuentas)</label><input type="text" id="ce-nom" value="' + esc(c ? c.nombre : '') + '"></div>' +
+      '<div class="campo"><label>Clientes (de aquí salen las sesiones que cuenta Carena)</label><div class="lista-ej" style="max-height:30vh">' + act.map(function (k) {
+        return '<label class="item" style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-ce="' + k.id + '"' + (sel.indexOf(k.id) >= 0 ? ' checked' : '') + ' style="width:20px;height:20px"><span>' + esc(k.nombre) + (enOtra[k.id] ? ' <span class="sub">· ya en «' + esc(enOtra[k.id]) + '»</span>' : '') + '</span></label>';
+      }).join('') + '</div></div>' +
+      '<div class="campo"><label for="ce-tar">Tarifa</label><select id="ce-tar">' + opts([['por sesión', 'Por sesión'], ['cuota mensual', 'Cuota mensual']], c ? c.tarifa : 'por sesión') + '</select></div>' +
+      '<div class="campo"><label for="ce-pre">Precio (euros, IVA incluido)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="ce-pre" value="' + (c && c.precio !== null ? esc(String(c.precio)) : '') + '"></div>' +
+      '<div class="campo"><label for="ce-ser">Servicio (cómo se llama en la factura)</label><input type="text" id="ce-ser" value="' + esc(c ? c.servicio : 'Sesiones de entrenamiento personal a domicilio') + '"></div>' +
+      (c ? '<div class="campo"><label for="ce-est">Estado</label><select id="ce-est">' + opts([['activa', 'Activa'], ['baja', 'De baja']], c.estado) + '</select></div>' : '') +
+      '<div class="campo"><label for="ce-not">Notas</label><input type="text" id="ce-not" value="' + esc(c ? c.notas : '') + '"></div>' +
+      '<div class="pie-modal"><button class="btn" onclick="' + (c ? 'App.ctaAbrir(\'' + c.id + '\')' : 'App.cerrarModal()') + '">Cancelar</button><button class="btn pri" onclick="App.ctaGuardarCuenta()">Guardar</button></div>');
+  }
+  function ctaGuardarCuenta() {
+    var nom = val('ce-nom'), pre = val('ce-pre'); if (!nom) { toast('Ponle un nombre'); return; }
+    if (pre !== '' && !(num(pre) >= 0)) { toast('Precio no válido'); return; }
+    var cl = [].map.call(document.querySelectorAll('[data-ce]:checked'), function (e) { return e.getAttribute('data-ce'); });
+    var campos = { 'Nombre': nom, 'Clientes': cl.join(', '), 'Tarifa': val('ce-tar'), 'Precio': pre === '' ? '' : num(pre), 'Servicio': val('ce-ser'), 'Notas': val('ce-not') };
+    if ($('ce-est')) campos['Estado'] = val('ce-est');
+    var id = S.ctaEd.id, nueva = !ctaCuenta(id);
+    if (nueva) campos['Orden'] = CT().cuentas.length + 1;
+    hacer('cuentas', { accion: 'cuenta', id: id, campos: campos });
+    toast(nueva ? 'Cuenta creada' : 'Cuenta guardada'); ctaAbrir(id); pintarCuentasSiToca();
+  }
+  function ctaAFacturar() {
+    var m = S.ctaMes, r = CT().resumen.filter(function (x) { return x.mes === m; })[0] || {};
+    modal('<h3>A facturar · ' + esc(mesTxt(m)) + '</h3><div class="campo"><label for="af-v">Euros</label><input type="number" inputmode="decimal" min="0" step="0.01" id="af-v" value="' + (r.aFacturar === null || r.aFacturar === undefined ? '' : esc(String(r.aFacturar))) + '"></div>' +
+      '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" onclick="App.ctaGuardarAF()">Guardar</button></div>');
+  }
+  function ctaGuardarAF() { var v = val('af-v'); if (v !== '' && !(num(v) >= 0)) { toast('Importe no válido'); return; } hacer('cuentas', { accion: 'resumen', mes: S.ctaMes, aFacturar: v === '' ? '' : num(v) }); cerrarModal(); pintarCuentasSiToca(); }
+  function ctaGasto(id) {
+    var g = id ? CT().gastos.filter(function (x) { return x.id === id; })[0] : null;
+    S.ctaGa = { id: id || uid('GAS'), factura: g ? g.factura || '' : '', nueva: '' };
+    modal('<h3>' + (g ? 'Gasto' : 'Añadir gasto') + ' · ' + esc(mesTxt(S.ctaMes)) + '</h3>' +
+      '<div class="campo"><label for="ga-con">Concepto</label><input type="text" id="ga-con" value="' + esc(g ? g.concepto : '') + '" placeholder="Gestoría, gasolina…"></div>' +
+      '<div class="campo"><label for="ga-cat">Categoría (opcional)</label><input type="text" id="ga-cat" value="' + esc(g ? g.categoria : '') + '"></div>' +
+      '<div class="campo"><label for="ga-imp">Importe (euros)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="ga-imp" value="' + (g && g.importe !== null ? esc(String(g.importe)) : '') + '"></div>' +
+      '<label class="casilla" style="margin-top:10px"><input type="checkbox" id="ga-fijo"' + (g && g.fijo ? ' checked' : '') + '><span>Fijo: se repite cada mes (se puede traer al mes siguiente)</span></label>' +
+      '<div class="campo"><label>Factura (foto o PDF, con conexión)</label><div class="subir"><label class="btn mini">' + ico('camara') + 'Hacer foto<input type="file" accept="image/*" capture="environment" onchange="App.ctaFactura(this)"></label>' +
+      '<label class="btn mini">' + ico('doc') + 'Elegir foto o PDF<input type="file" accept="image/*,application/pdf" onchange="App.ctaFactura(this)"></label></div><div id="ga-fac" style="margin-top:6px">' + ctaFacturaTxt() + '</div></div>' +
+      '<div class="pie-modal">' + (g ? '<button class="btn peligro" onclick="App.ctaAnularGasto()">Anular</button>' : '') + '<button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" onclick="App.ctaGuardarGasto()">Guardar</button></div>');
+  }
+  function ctaGuardarGasto() {
+    var con = val('ga-con'), imp = num(val('ga-imp'));
+    if (!con) { toast('Pon el concepto'); return; }
+    if (imp === null || imp < 0) { toast('Pon el importe'); return; }
+    if (S.ctaGa.subiendo) { toast('Espera a que termine de subir la factura'); return; }
+    var dg = { accion: 'gasto', id: S.ctaGa.id, mes: S.ctaMes, concepto: con, categoria: val('ga-cat'), importe: imp, fijo: $('ga-fijo').checked };
+    if (S.ctaGa.nueva) dg.factura = S.ctaGa.nueva;
+    hacer('cuentas', dg);
+    cerrarModal(); pintarCuentasSiToca();
+  }
+  function ctaFacturaTxt() {
+    var g = S.ctaGa, l = g.lectura;
+    if (g.subiendo) return '<div class="nota n">' + ico('reloj') + ' Subiendo y leyendo la factura…</div>';
+    if (g.error) return '<div class="nota r">' + esc(g.error) + '</div>';
+    var h = g.factura || g.nueva ? '<a class="enlace" href="' + esc(g.nueva || g.factura) + '" target="_blank" rel="noopener">' + ico('doc') + ' Ver la factura' + (g.nueva && g.factura && g.nueva !== g.factura ? ' (nueva: sustituye a la anterior al guardar)' : '') + '</a>' : '<span class="sub">Sin factura</span>';
+    if (l) h += l.importe !== null && l.importe !== undefined
+      ? '<div class="nota ' + (l.fiable === 'alta' ? 'v' : 'a') + '" style="margin-top:6px">Leído de la factura: <b>' + eur(l.importe) + '</b>' + (l.linea ? ' («' + esc(l.linea) + '»)' : '') + (l.fecha ? ' · fecha ' + esc(fechaCorta(l.fecha)) + (l.fecha.slice(0, 7) !== S.ctaMes ? ' (no es de este mes)' : '') : '') + '. ' + (l.fiable === 'alta' ? 'Revísalo.' : 'Poco seguro: revísalo bien.') + '</div>'
+      : '<div class="nota a" style="margin-top:6px">' + (l.error ? 'No se pudo leer: ' + esc(l.error) : 'No encuentro el total en la factura') + '. Pon el importe a mano.</div>';
+    return h;
+  }
+  function ctaFactura(input) {
+    var f = input.files && input.files[0], g = S.ctaGa; input.value = '';
+    if (!f) return;
+    if (!enLinea()) { toast('Subir la factura necesita conexión: guarda el gasto y pónsela luego'); return; }
+    if (f.size > 10 * 1024 * 1024) { toast('El archivo pasa de 10 MB: mejor una foto o un PDF más ligero'); return; }
+    g.subiendo = true; g.error = ''; g.lectura = null; $('ga-fac').innerHTML = ctaFacturaTxt();
+    leerArchivo(f, function (a) {
+      google.script.run.withSuccessHandler(function (r) {
+        if (S.ctaGa !== g) return;                                             // se cerró o se abrió otro gasto
+        g.subiendo = false; g.nueva = r.url; g.lectura = r.lectura || null;
+        var l = g.lectura, imp = $('ga-imp');
+        if (l && l.importe !== null && l.importe !== undefined && imp && imp.value === '') imp.value = String(l.importe);
+        if ($('ga-fac')) $('ga-fac').innerHTML = ctaFacturaTxt();
+      }).withFailureHandler(function (e) {
+        if (S.ctaGa !== g) return;
+        g.subiendo = false; g.error = 'No se pudo subir: ' + (e && e.message || e); if ($('ga-fac')) $('ga-fac').innerHTML = ctaFacturaTxt();
+      }).apiFactura({ gasto: g.id, mes: S.ctaMes, concepto: val('ga-con'), archivo: a });
+    });
+  }
+  /** Foto (reducida a 2000 px, JPEG) o PDF tal cual, en base64. */
+  function leerArchivo(f, listo) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      if (!/^image\//.test(f.type)) { listo({ nombre: f.name, mime: f.type || 'application/pdf', base64: String(fr.result).split(',')[1] }); return; }
+      var img = new Image();
+      img.onload = function () {
+        var max = 2000, k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        listo({ nombre: (f.name || 'foto').replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', base64: c.toDataURL('image/jpeg', 0.85).split(',')[1] });
+      };
+      img.onerror = function () { listo({ nombre: f.name, mime: f.type, base64: String(fr.result).split(',')[1] }); };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(f);
+  }
+  function ctaAnularGasto() { hacer('cuentas', { accion: 'gasto', id: S.ctaGa.id, anular: true }); cerrarModal(); toast('Gasto anulado'); pintarCuentasSiToca(); }
+  function ctaTraerFijos() {
+    var m = S.ctaMes, prev = CT().gastos.filter(function (g) { return g.mes === mesMas(m, -1) && g.fijo; });
+    if (!prev.length) return;
+    hacerVarios('cuentas', prev.map(function (g) { return { accion: 'gasto', id: uid('GAS'), mes: m, concepto: g.concepto, categoria: g.categoria, importe: g.importe, fijo: true }; }));
+    toast(prev.length + ' gastos fijos traídos'); pintarCuentasSiToca();
   }
 
   // ---------- Planificador: lo que propone Carena para cada visita ----------
@@ -3208,7 +3458,9 @@ var App = (function () {
   }
   document.addEventListener('DOMContentLoaded', arrancar);
 
-  return { ir: ir, dia: cambiarDia, diaEn: diaEn, noSeHizo: noSeHizo, nshMotivo: nshMotivo, nshQuien: nshQuien, noVino: noVino, nvMotivo: nvMotivo, guardarNoVino: guardarNoVino, seVa: seVa, confirmarSeVa: confirmarSeVa, rondasHoy: rondasHoy, guardarNoSeHizo: guardarNoSeHizo, deshacerVisita: deshacerVisita,
+  return { ctaMes: ctaMes, ctaAbrir: ctaAbrir, ctaFormaCobro: ctaFormaCobro, ctaGuardarMes: ctaGuardarMes, ctaCobrar: ctaCobrar, ctaAnularCobro: ctaAnularCobro, ctaAnularCobroYa: ctaAnularCobroYa,
+           ctaEditar: ctaEditar, ctaGuardarCuenta: ctaGuardarCuenta, ctaAFacturar: ctaAFacturar, ctaGuardarAF: ctaGuardarAF, ctaGasto: ctaGasto, ctaGuardarGasto: ctaGuardarGasto, ctaFactura: ctaFactura, ctaAnularGasto: ctaAnularGasto, ctaTraerFijos: ctaTraerFijos,
+           ir: ir, dia: cambiarDia, diaEn: diaEn, noSeHizo: noSeHizo, nshMotivo: nshMotivo, nshQuien: nshQuien, noVino: noVino, nvMotivo: nvMotivo, guardarNoVino: guardarNoVino, seVa: seVa, confirmarSeVa: confirmarSeVa, rondasHoy: rondasHoy, guardarNoSeHizo: guardarNoSeHizo, deshacerVisita: deshacerVisita,
     verVideo: verVideo, editarVideo: editarVideo, guardarVideo: guardarVideo, altaV4: altaV4, altaV4Carena: altaV4Carena, altaNinguna: altaNinguna, crono: crono, cronoIr: cronoIr, cronoCero: cronoCero, cronoModo: cronoModo, cronoMas: cronoMas, cronoPre: cronoPre, cronoMin: cronoMin, empezar: empezarOSeguir, sinCita: sinCita, sinCitaOk: sinCitaOk, marcar: marcar, quitar: quitar, todo: todoComoEstaba,
            igual: function () { S.reg.igual = !S.reg.igual; guardarReg(); pintarSesion(); }, cerrar: cerrar, pendientesReg: pendientesReg, cambiar: abrirCambio,
            setEdit: setEdit, setCarga: setCarga, setCargaTexto: setCargaTexto, guardarCambio: guardarCambio, buscarEj: buscarEj, filtrarEj: filtrarEj,

@@ -128,6 +128,13 @@ textarea{min-height:70px;resize:vertical}
 .lista-ej button.on{background:var(--piedra-cl)}
 .lista-ej label.item{padding:10px 12px;border-top:1px solid var(--piedra-cl);cursor:pointer}.lista-ej label.item:first-child{border-top:0}
 .cta-fila .nombre b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cta-fila.prov{border-style:dashed}
+.hor-sem{display:grid;grid-template-columns:1fr;gap:10px}@media (min-width:900px){.hor-sem{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.hor-sem .card{padding:10px}}
+.hor-dia.hoy{border-color:var(--albero,#c9a45c);border-width:2px}.hor-cab{display:flex;align-items:center;gap:6px;margin-bottom:6px}.hor-cab .btn{margin-left:auto}
+.hor-blq{display:block;width:100%;text-align:left;padding:7px 9px;margin:4px 0;border-radius:10px;background:var(--piedra-cl);font-size:.9rem;line-height:1.3;color:inherit}.hor-blq .hora{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hor-blq.txt{background:transparent;border:1px dashed var(--piedra);font-style:italic}.hor-blq.undia{box-shadow:inset 3px 0 0 var(--albero,#c9a45c)}.hor-blq.quitado{opacity:.6;text-decoration:line-through;background:transparent}.hor-blq.quitado .enlace,.hor-blq.quitado .sub{text-decoration:none}
+details.cta-grupo>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}details.cta-grupo>summary::-webkit-details-marker{display:none}
+details.cta-grupo>summary::before{content:'›';display:inline-block;transition:transform .2s;font-size:1.2em}details.cta-grupo[open]>summary::before{transform:rotate(90deg)}
 .grupo-carga{margin-top:6px}
 .grupo-carga span{display:block;font-size:12px;color:var(--sec);margin:6px 0 4px}
 .tabla{width:100%;border-collapse:collapse;font-size:14px}
@@ -392,6 +399,8 @@ label.casilla>span{flex:1;min-width:0;line-height:1.35}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 .prop-linea{margin-top:8px;padding-top:8px;border-top:1px dashed var(--piedra)}
+.toca{display:block;text-align:left;margin:3px 0 0;font-size:.93rem;line-height:1.35}.toca b{font-weight:600}button.toca{color:inherit;padding:0}button.toca span{color:var(--piedra-os,#8a7f72)}
+.persona .chips{margin-top:5px}.ver-det{display:inline-block;font-size:.82rem;margin-top:4px}
 .prop-linea .chips{margin-top:6px;align-items:center}
 .sec-prop{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--sec);margin:16px 0 2px}
 .fp{border-top:1px solid var(--piedra-cl);padding:9px 0}
@@ -478,7 +487,7 @@ label.casilla>span{flex:1;min-width:0;line-height:1.35}
 /* Carena · app instalable. Sustituye a google.script.run: las mismas llamadas viajan por HTTPS a la puerta de Carena
    con la llave de este dispositivo. Sin llave, pide el código de vincular. La llave no sale nunca en una dirección. */
 (function () {
-  var API = 'https://script.google.com/macros/s/AKfycbxtLs2MiSr52HQPnSsGSvvdAmWpP6Dtfc5g6NQlk-DboxpCTOpl31e71q6lfHcmJ_KL/exec', KT = 'carena.llave.v1', KN = 'carena.dispositivo.v1', VERSION = '0.15.0';
+  var API = 'https://script.google.com/macros/s/AKfycbxtLs2MiSr52HQPnSsGSvvdAmWpP6Dtfc5g6NQlk-DboxpCTOpl31e71q6lfHcmJ_KL/exec', KT = 'carena.llave.v1', KN = 'carena.dispositivo.v1', VERSION = '0.16.0';
   function leer(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function poner(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   function pedir(cuerpo) {
@@ -591,7 +600,7 @@ var App = (function () {
   var I = {};
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var VERSION = '0.15.0', T0 = Date.now();
+  var VERSION = '0.16.0', T0 = Date.now();
 
   // ---------- Utilidades ----------
   var memoria = {};
@@ -828,7 +837,7 @@ var App = (function () {
       var nn = function (v) { return v === '' || v === null || v === undefined ? null : num(v); };
       if (d.accion === 'cuenta') {
         var cu = por(x.cuentas, d.id), cc = d.campos || {};
-        if (!cu) { cu = { id: d.id, nombre: '', clientes: [], tarifa: 'por sesión', precio: null, servicio: '', estado: 'activa', orden: null, notas: '' }; x.cuentas.push(cu); }
+        if (!cu) { cu = { id: d.id, nombre: '', clientes: [], tarifa: 'por sesión', precio: null, servicio: '', estado: 'auto', orden: null, notas: '' }; x.cuentas.push(cu); }
         if ('Nombre' in cc) cu.nombre = cc['Nombre']; if ('Clientes' in cc) cu.clientes = String(cc['Clientes']).split(/[,;]/).map(function (t) { return t.trim(); }).filter(Boolean);
         if ('Tarifa' in cc) cu.tarifa = cc['Tarifa']; if ('Precio' in cc) cu.precio = nn(cc['Precio']); if ('Servicio' in cc) cu.servicio = cc['Servicio'];
         if ('Estado' in cc) cu.estado = cc['Estado']; if ('Orden' in cc) cu.orden = nn(cc['Orden']); if ('Notas' in cc) cu.notas = cc['Notas'];
@@ -849,6 +858,22 @@ var App = (function () {
         x[lc] = x[lc].filter(function (r) { return r.id !== d.id; });
         if (!d.anular) x[lc].push(d.accion === 'cobro' ? { id: d.id, cuenta: d.cuenta, mes: d.mes, fecha: d.fecha || '', importe: nn(d.importe), forma: d.forma, notas: d.notas || '' }
                                                        : { id: d.id, mes: d.mes, concepto: d.concepto, categoria: d.categoria || '', importe: nn(d.importe), fijo: d.fijo === true, notas: d.notas || '', factura: 'factura' in d ? d.factura || '' : (viejo && viejo.factura) || '' });
+      }
+    }
+    else if (op.tipo === 'horario') {                    // Horario: se ve ya; el servidor lo confirma al rehacer el resumen
+      var hz = s.horario; if (!hz || hz.error) return;
+      var DH = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'], idsH = function (v) { return String(v || '').split(/[,;\s]+/).filter(function (t) { return /^C\d+$/.test(t); }); };
+      if (d.accion === 'fuente') hz.fuente = d.fuente;
+      else if (d.accion === 'bloque') {
+        var bq = hz.bloques.filter(function (r) { return r.id === d.id; })[0], cb = d.campos || {};
+        if (!bq) { bq = { id: d.id, dia: -1, inicio: '', fin: '', clientes: [], texto: '', desde: '', hasta: '', notas: '' }; hz.bloques.push(bq); }
+        if ('Día' in cb) bq.dia = DH.indexOf(cb['Día']); if ('Inicio' in cb) bq.inicio = cb['Inicio']; if ('Fin' in cb) bq.fin = cb['Fin'];
+        if ('Clientes' in cb) bq.clientes = idsH(cb['Clientes']); if ('Texto' in cb) bq.texto = cb['Texto'] || '';
+        if ('Desde' in cb) bq.desde = cb['Desde'] || ''; if ('Hasta' in cb) bq.hasta = cb['Hasta'] || ''; if ('Notas' in cb) bq.notas = cb['Notas'] || '';
+      }
+      else if (d.accion === 'cambio') {
+        if (d.anular) hz.cambios = hz.cambios.filter(function (r) { return r.id !== d.id; });
+        else if (!hz.cambios.some(function (r) { return r.id === d.id; })) hz.cambios.push({ id: d.id, fecha: d.fecha, tipo: d.tipo, bloque: d.bloque || '', inicio: d.inicio || '', fin: d.fin || '', clientes: idsH(d.clientes), texto: d.texto || '', notas: d.notas || '' });
       }
     }
     else if (op.tipo === 'aviso') s.avisos = (s.avisos || []).filter(function (a) { return (d.ids || []).indexOf(a.id) < 0; });
@@ -949,8 +974,8 @@ var App = (function () {
   }
 
   // ---------- Navegación ----------
-  var PADRE = { cliente: 'clientes', seguridad: 'clientes', valoracion: 'clientes', alta: 'clientes' };
-  var NIVEL = { cliente: 1, alta: 1, sesion: 1, seguridad: 2, valoracion: 2 };
+  var PADRE = { cliente: 'clientes', seguridad: 'clientes', valoracion: 'clientes', alta: 'clientes', horario: 'hoy' };
+  var NIVEL = { cliente: 1, alta: 1, sesion: 1, seguridad: 2, valoracion: 2, horario: 1 };
   function ir(v, extra) {
     if (S.reg && v !== 'sesion') { pedirSalirRegistro(function () { ir(v, extra); }); return; }
     var de = NIVEL[S.vista] || 0, a = NIVEL[v] || 0;
@@ -962,7 +987,7 @@ var App = (function () {
     if (!S.snap) return;
     $('tabs').classList.toggle('oculto', S.vista === 'sesion');
     var f = { hoy: pintarHoy, sesion: pintarSesion, pendientes: pintarPendientes, clientes: pintarClientes, cliente: pintarCliente, seguridad: pintarSeguridad,
-              valoracion: pintarValoracion, alta: pintarAlta, catalogo: pintarCatalogo, cuentas: pintarCuentas }[S.vista];
+              valoracion: pintarValoracion, alta: pintarAlta, catalogo: pintarCatalogo, cuentas: pintarCuentas, horario: pintarHorario }[S.vista];
     (f || pintarHoy)();
     pintarBadge(); fueraSplash();
     if (S.vista !== 'sesion' && CR.abierto && !CR.corre) { CR.abierto = false; crPintar(); }
@@ -972,6 +997,223 @@ var App = (function () {
   function pintarBadge() {
     var n = paraHoy().total, b = $('badge'), t = n ? String(n) : '';
     if (b.textContent !== t) { b.textContent = t; b.classList.remove('bote'); void b.offsetWidth; if (t) b.classList.add('bote'); }
+  }
+
+  // ---------- Horario (01/12/2026): semana tipo + cambios de un día; Carena no interpreta el texto libre ----------
+  var DIAS_H = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  function HR() { return S.snap && S.snap.horario; }
+  function diaSem(iso) { var p = iso.split('-').map(Number); return (new Date(p[0], p[1] - 1, p[2]).getDay() + 6) % 7; }
+  /** Bloques de un día: los de la semana tipo que valen ese día (sin los quitados ese día) más los añadidos. */
+  function horDia(iso) {
+    var h = HR(), d = diaSem(iso), quita = {}, mas = [], quitados = [];
+    h.cambios.forEach(function (c) { if (c.fecha !== iso) return; if (c.tipo === 'quitar') quita[c.bloque] = c; else if (c.tipo === 'añadir') mas.push({ id: c.id, cambio: c, inicio: c.inicio, fin: c.fin, clientes: c.clientes, texto: c.texto, unDia: true }); });
+    var tipo = h.bloques.filter(function (b) { return b.dia === d && (!b.desde || b.desde <= iso) && (!b.hasta || b.hasta >= iso); });
+    tipo.forEach(function (b) { if (quita[b.id]) quitados.push({ b: b, c: quita[b.id] }); });
+    var lista = tipo.filter(function (b) { return !quita[b.id]; }).map(function (b) { return { id: b.id, bloque: b, inicio: b.inicio, fin: b.fin, clientes: b.clientes, texto: b.texto }; }).concat(mas);
+    lista.sort(function (a, b) { return a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : 0; });
+    return { lista: lista, quitados: quitados };
+  }
+  function nombreBloque(x) { return x.clientes.length ? x.clientes.map(function (c) { return (I.C[c] || {}).nombre || c; }).join(' y ') : x.texto; }
+  function pintarHorario() {
+    $('titulo').textContent = 'Horario';
+    var h = HR(), out = ['<div style="margin:2px 0 10px"><button class="enlace" onclick="App.ir(\'hoy\')">‹ Hoy</button></div>'];
+    if (!h) { $('main').innerHTML = out.join('') + '<div class="vacio">El horario aún no está en Carena.</div>'; return; }
+    if (h.error) { $('main').innerHTML = out.join('') + '<div class="vacio">No se pudo leer el horario: ' + esc(h.error) + '</div>'; return; }
+    var lun = S.horSem || (S.horSem = lunesDe(hoyIso())), hoy = hoyIso(), dif = h.diferencias;
+    if (h.fuente === 'carena') out.push('<div class="nota v">La agenda de Hoy sale de este horario. Tu hoja «Horarios y Cuentas» ya no se lee ni se tacha. <button class="enlace" onclick="App.horFuente(\'hoja\')">Volver a la hoja</button></div>');
+    else out.push('<div class="nota n">Tu agenda sigue saliendo de «Horarios y Cuentas». ' + (dif && !dif.dias ? 'Tu hoja no tiene escritos los próximos días: no hay nada que comparar. ' : dif ? 'Comparando ' + dif.dias + (dif.dias === 1 ? ' día' : ' días') + ' que tu hoja ya tiene escritos: ' + dif.iguales + ' iguales, ' + dif.nSoloHoja + ' solo en tu hoja y ' + dif.nSoloCarena + ' solo aquí' +
+      ' <span class="sub">(' + esc(String(dif.cuando).slice(11)) + ')</span>. ' + (dif.nSoloHoja + dif.nSoloCarena ? '<button class="enlace" onclick="App.horDiferencias()">Ver diferencias</button> · ' : '') : 'La primera comparación sale en la próxima hora. ') +
+      '<button class="enlace" onclick="App.horFuente(\'carena\')">Sacar la agenda de aquí</button></div>');
+    out.push('<div class="hero"><div><div class="hero-sub" style="display:flex;gap:8px;align-items:center"><button class="btn mini" onclick="App.horSemana(-1)" aria-label="Semana anterior">‹</button><button class="btn mini" onclick="App.horSemana(1)" aria-label="Semana siguiente">›</button>' +
+      (lun !== lunesDe(hoy) ? '<button class="enlace" onclick="App.horSemana(0)">Esta semana</button>' : '') + '</div><h1>Semana del ' + esc(fechaCorta(lun)) + '</h1><div class="hero-res">al ' + esc(fechaCorta(sumar(lun, 6))) + '</div></div></div>');
+    out.push('<div class="hor-sem">');
+    for (var d = 0; d < 7; d++) {
+      var iso = sumar(lun, d), x = horDia(iso);
+      out.push('<div class="card hor-dia' + (iso === hoy ? ' hoy' : '') + '"><div class="hor-cab"><b>' + esc(DIAS_H[d].charAt(0).toUpperCase() + DIAS_H[d].slice(1)) + '</b> <span class="sub">' + esc(fechaCorta(iso)) + '</span>' +
+        '<button class="btn mini" onclick="App.horEditar(\'' + iso + '\',\'\')" aria-label="Añadir el ' + esc(DIAS_H[d]) + '">' + ico('mas') + '</button></div>');
+      if (!x.lista.length && !x.quitados.length) out.push('<div class="sub">Libre</div>');
+      x.lista.forEach(function (b) {
+        out.push('<button class="hor-blq' + (b.clientes.length ? '' : ' txt') + (b.unDia ? ' undia' : '') + '" onclick="App.horEditar(\'' + iso + '\',\'' + b.id + '\')"><span class="hora">' + esc(b.inicio) + '–' + esc(b.fin) + '</span> ' + esc(nombreBloque(b)) +
+          (b.unDia ? ' <span class="chip">solo este día</span>' : '') + '</button>');
+      });
+      x.quitados.forEach(function (q) {
+        out.push('<div class="hor-blq quitado"><span class="hora">' + esc(q.b.inicio) + '–' + esc(q.b.fin) + '</span> ' + esc(nombreBloque(q.b)) + ' <span class="sub">quitado este día</span> <button class="enlace" onclick="App.horDeshacer(\'' + q.c.id + '\')">Deshacer</button></div>');
+      });
+      out.push('</div>');
+    }
+    out.push('</div>');
+    $('main').innerHTML = out.join('');
+  }
+  function horSemana(n) { S.horSem = n === 0 ? lunesDe(hoyIso()) : sumar(S.horSem || lunesDe(hoyIso()), 7 * n); pintar(); animar(n > 0 ? 'an-dia-a' : 'an-dia-b'); }
+  var HORAS_H = (function () { var l = []; for (var m = 6 * 60; m <= 23 * 60; m += 15) l.push(dos(Math.floor(m / 60)) + ':' + dos(m % 60)); return l; })();
+  /** Añadir o cambiar un bloque. ref: '' (nuevo), HOR-… (de la semana tipo) o HCB-… (añadido solo ese día). */
+  function horEditar(iso, ref) {
+    var x = ref ? horDia(iso).lista.filter(function (b) { return b.id === ref; })[0] : null;
+    S.he = { iso: iso, ref: ref, x: x || null, clientes: x ? x.clientes.slice() : [], tipo: x && !x.clientes.length ? 'texto' : 'cliente' };
+    var act = S.snap.clientes.slice().sort(function (a, b) { return norm(a.nombre) < norm(b.nombre) ? -1 : 1; });
+    var ini = x ? x.inicio : '09:00', fin = x ? x.fin : '10:00', unDia = !!(x && x.unDia);
+    modal('<h3>' + (x ? 'Cambiar' : 'Añadir') + ' · ' + esc(fechaLarga(iso)) + '</h3>' +
+      '<div class="opciones" id="he-tipo"><button class="op' + (S.he.tipo === 'cliente' ? ' on' : '') + '" onclick="App.heTipo(\'cliente\')">Cliente o pareja</button><button class="op' + (S.he.tipo === 'texto' ? ' on' : '') + '" onclick="App.heTipo(\'texto\')">Texto libre</button></div>' +
+      '<div class="campo" id="he-cli"' + (S.he.tipo === 'texto' ? ' hidden' : '') + '><label>Clientes (uno o dos)</label><div class="lista-ej" id="he-lista" style="max-height:30vh">' + act.map(function (c) {
+        return '<button data-c="' + c.id + '" class="' + (S.he.clientes.indexOf(c.id) >= 0 ? 'on' : '') + '" onclick="App.heCli(\'' + c.id + '\')">' + esc(c.nombre) + ' <span class="sub">' + c.id + (c.estado !== 'activo' ? ' · ' + esc(c.estado) : '') + '</span></button>';
+      }).join('') + '</div></div>' +
+      '<div class="campo" id="he-txt"' + (S.he.tipo === 'texto' ? '' : ' hidden') + '><label for="he-texto">Texto (Carena no lo interpreta)</label><input type="text" id="he-texto" value="' + esc(x && !x.clientes.length ? x.texto : '') + '" placeholder="Natación, gimnasio, clase…"></div>' +
+      '<div class="campo"><label>Hora</label><div style="display:flex;gap:8px;align-items:center"><select id="he-ini">' + opts(HORAS_H, ini) + '</select><span>a</span><select id="he-fin">' + opts(HORAS_H, fin) + '</select></div></div>' +
+      (unDia ? '<div class="nota n">Añadido solo para este día.</div>' : '<div class="campo"><label>¿Para cuándo?</label><div class="opciones" id="he-alc"><button class="op on" onclick="App.heAlc(0)">Solo este día</button><button class="op" onclick="App.heAlc(1)">Todas las semanas desde este día</button></div></div>') +
+      '<div class="pie-modal">' + (x ? '<button class="btn peligro" onclick="App.horQuitar()">Quitar</button>' : '') + '<button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" onclick="App.horGuardar()">Guardar</button></div>');
+    S.he.siempre = false;
+  }
+  function heTipo(t) { S.he.tipo = t; $('he-cli').hidden = t !== 'cliente'; $('he-txt').hidden = t !== 'texto'; [].forEach.call(document.querySelectorAll('#he-tipo .op'), function (b, k) { b.classList.toggle('on', (k === 0) === (t === 'cliente')); }); }
+  function heCli(cid) {
+    var l = S.he.clientes, i = l.indexOf(cid);
+    if (i >= 0) l.splice(i, 1); else { if (l.length >= 2) { toast('Como mucho dos (una pareja)'); return; } l.push(cid); }
+    [].forEach.call(document.querySelectorAll('#he-lista button'), function (b) { b.classList.toggle('on', l.indexOf(b.getAttribute('data-c')) >= 0); });
+  }
+  function heAlc(k) { S.he.siempre = k === 1; [].forEach.call(document.querySelectorAll('#he-alc .op'), function (b, j) { b.classList.toggle('on', j === k); }); }
+  function horGuardar() {
+    var he = S.he, x = he.x, iso = he.iso, ini = val('he-ini'), fin = val('he-fin'), cl = he.tipo === 'cliente' ? he.clientes.slice().sort() : [], tx = he.tipo === 'texto' ? val('he-texto') : '';
+    if (fin <= ini) { toast('La hora de fin tiene que ser después de la de inicio'); return; }
+    if (he.tipo === 'cliente' && !cl.length) { toast('Elige el cliente'); return; }
+    if (he.tipo === 'texto' && !tx) { toast('Escribe el texto'); return; }
+    var nuevoDia = function () { hacer('horario', { accion: 'cambio', id: uid('HCB'), tipo: 'añadir', fecha: iso, inicio: ini, fin: fin, clientes: cl.join(', '), texto: tx }); };
+    var nuevoBloque = function () { hacer('horario', { accion: 'bloque', id: uid('HOR'), campos: { 'Día': DIAS_H[diaSem(iso)], 'Inicio': ini, 'Fin': fin, 'Clientes': cl.join(', '), 'Texto': tx, 'Desde': iso, 'Hasta': '' } }); };
+    if (!x) { if (he.siempre) nuevoBloque(); else nuevoDia(); }
+    else if (x.unDia) { hacer('horario', { accion: 'cambio', id: x.id, anular: true }); nuevoDia(); }
+    else if (!he.siempre) { hacer('horario', { accion: 'cambio', id: uid('HCB'), tipo: 'quitar', fecha: iso, bloque: x.id }); nuevoDia(); }
+    else if (x.bloque.desde && x.bloque.desde >= iso) hacer('horario', { accion: 'bloque', id: x.id, campos: { 'Inicio': ini, 'Fin': fin, 'Clientes': cl.join(', '), 'Texto': tx } });
+    else { hacer('horario', { accion: 'bloque', id: x.id, campos: { 'Hasta': sumar(iso, -1) } }); nuevoBloque(); }
+    cerrarModal(); pintar(); toast('Horario guardado' + (HR().fuente === 'carena' ? ' · Hoy se actualiza en un par de minutos' : ''));
+  }
+  function horQuitar() {
+    var he = S.he, x = he.x; if (!x) return;
+    if (x.unDia) { hacer('horario', { accion: 'cambio', id: x.id, anular: true }); cerrarModal(); pintar(); toast('Quitado'); return; }
+    modal('<h3>Quitar · ' + esc(nombreBloque(x)) + '</h3><div class="sub">' + esc(x.inicio) + '–' + esc(x.fin) + ' · ' + esc(fechaLarga(he.iso)) + '</div>' +
+      '<div class="pie-modal" style="flex-wrap:wrap"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn" onclick="App.horQuitarYa(0)">Solo este día</button><button class="btn peligro" onclick="App.horQuitarYa(1)">Desde este día en adelante</button></div>');
+  }
+  function horQuitarYa(siempre) {
+    var he = S.he, x = he.x;
+    if (siempre) hacer('horario', { accion: 'bloque', id: x.id, campos: { 'Hasta': sumar(he.iso, -1) } });
+    else hacer('horario', { accion: 'cambio', id: uid('HCB'), tipo: 'quitar', fecha: he.iso, bloque: x.id });
+    cerrarModal(); pintar(); toast('Quitado');
+  }
+  function horDeshacer(id) { hacer('horario', { accion: 'cambio', id: id, anular: true }); pintar(); }
+  function horDiferencias() {
+    var d = HR().diferencias, fila = function (r) { return '<tr><td>' + esc(fechaCorta(r.fecha)) + '</td><td>' + esc(r.hora) + '</td><td>' + esc((I.C[r.cliente] || {}).nombre || r.cliente) + '</td></tr>'; };
+    modal('<h3>Diferencias con tu hoja</h3><div class="sub">' + d.dias + (d.dias === 1 ? ' día' : ' días') + ' que tu hoja ya tiene escritos · comparado a las ' + esc(String(d.cuando).slice(11)) + '</div>' +
+      (d.soloHoja.length ? '<div class="sec-prop">Solo en tu hoja · ' + d.nSoloHoja + '</div><table class="tabla" style="width:100%">' + d.soloHoja.map(fila).join('') + '</table>' : '') +
+      (d.soloCarena.length ? '<div class="sec-prop">Solo en el horario de Carena · ' + d.nSoloCarena + '</div><table class="tabla" style="width:100%">' + d.soloCarena.map(fila).join('') + '</table>' : '') +
+      '<div class="pie-modal"><button class="btn pri" onclick="App.cerrarModal()">Cerrar</button></div>');
+  }
+  function horFuente(f) {
+    var d = HR().diferencias, n = d ? d.nSoloHoja + d.nSoloCarena : null;
+    modal(f === 'carena'
+      ? '<h3>Sacar la agenda de aquí</h3><div class="sub">Hoy y las propuestas de Carena saldrán de este horario. Tu hoja «Horarios y Cuentas» deja de leerse y de tacharse. Se puede volver atrás.</div>' +
+        (n ? '<div class="nota a">Hay ' + n + (n === 1 ? ' diferencia' : ' diferencias') + ' con tu hoja. Revísalas antes.</div>' : n === null ? '<div class="nota a">Aún no hay comparación con tu hoja.</div>' : '<div class="nota v">Sin diferencias con tu hoja en los ' + d.dias + ' días que tiene escritos.</div>') +
+        '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" onclick="App.horFuenteYa(\'carena\')">Sacarla de aquí</button></div>'
+      : '<h3>Volver a la hoja</h3><div class="sub">La agenda volverá a salir de «Horarios y Cuentas», como antes.</div><div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" onclick="App.horFuenteYa(\'hoja\')">Volver</button></div>');
+  }
+  function horFuenteYa(f) { hacer('horario', { accion: 'fuente', fuente: f }); cerrarModal(); pintar(); toast(f === 'carena' ? 'La agenda sale de aquí · Hoy se actualiza en un par de minutos' : 'La agenda vuelve a salir de tu hoja'); }
+
+  // ---------- Facturas (01/12/2026): se emiten con conexión; el número lo pone Carena; no se borran, se rectifican ----------
+  function FC() { return S.snap && S.snap.facturas; }
+  function facDeCuenta(cid, m) { var f = FC(); return f ? f.facturas.filter(function (x) { return x.cuenta === cid && (!m || x.mes === m); }) : []; }
+  function facturadoMes(m) { var f = FC(); return f ? suma(f.facturas.filter(function (x) { return x.mes === m; }), function (x) { return x.total; }) : 0; }
+  function htmlFacturasCuenta(c, m) {
+    if (!FC()) return '';
+    var l = facDeCuenta(c.id, m);
+    return '<div class="sec-prop" style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span>Facturas · ' + eur(suma(l, function (x) { return x.total; })) + '</span><button class="btn mini" onclick="App.facNueva(\'' + c.id + '\')">' + ico('doc') + 'Hacer factura</button></div>' +
+      (l.length ? '<table class="tabla" style="width:100%">' + l.map(function (x) {
+        return '<tr><td><a href="' + esc(x.pdf) + '" target="_blank" rel="noopener">' + esc(x.numero) + '</a>' + (x.tipo === 'rectificativa' ? '<div class="sub">rectifica ' + esc(x.rectifica) + '</div>' : x.estado === 'rectificada' ? '<div class="sub">rectificada</div>' : '') +
+          '</td><td>' + esc(fechaCorta(x.fecha)) + '</td><td style="text-align:right">' + eur(x.total) + '</td><td style="text-align:right">' + (x.tipo === 'ordinaria' && x.estado === 'emitida' ? '<button class="btn mini" onclick="App.facRectificar(\'' + x.id + '\')">Rectificar</button>' : '') + '</td></tr>';
+      }).join('') + '</table>' : '<div class="sub">Sin facturas de este mes.</div>');
+  }
+  var FISCAL_C = [['Nombre o razón social', 'Nombre o razón social'], ['NIF', 'NIF (en particulares, confírmalo con tu gestoría)'], ['Dirección', 'Dirección'], ['Código postal', 'Código postal'], ['Población', 'Población'], ['Provincia', 'Provincia'], ['Email', 'Email (opcional)']];
+  function facNueva(id) {
+    var f = FC(), c = ctaCuenta(id), m = S.ctaMes; if (!c) return;
+    if (!f) { toast('Las facturas aún no están instaladas'); return; }
+    if (!f.emisorCompleto) {
+      modal('<h3>Faltan tus datos</h3><div class="sub">Para facturar, rellena en la hoja «Datos del emisor» (libro Carena · Operativa), columna «Valor»: ' + esc(f.faltan.join(', ')) + '. Tus datos no pasan por la app: se leen al emitir.</div>' +
+        '<div class="pie-modal"><button class="btn pri" onclick="App.ctaAbrir(\'' + id + '\')">Volver</button></div>');
+      return;
+    }
+    var d = ctaDelMes(c, m), pre = S.fac && S.fac.cuenta === id && S.fac.mes === m && S.fac.datos ? S.fac.datos : null;
+    var fi = pre ? pre.fiscal.campos : (f.fiscales.filter(function (x) { return x.cuenta === id; })[0] || {});
+    var formas = d.cobros.map(function (r) { return r.forma; }), forma = pre ? pre.forma : formas.length ? formas[formas.length - 1] : '';
+    S.fac = { cuenta: id, mes: m, fiscalId: pre ? pre.fiscal.id : fi.id || uid('DF'), forma: forma };
+    var imp = pre ? pre.total : d.cobrado > 0 ? d.cobrado : d.total, nom = c.clientes.length === 1 ? ctaNombre(c.clientes[0]) : '';
+    modal('<h3>Factura · ' + esc(c.nombre) + ' · ' + esc(mesTxt(m)) + '</h3><div class="sec-prop">Cliente</div>' + FISCAL_C.map(function (k) {
+        var v = fi[k[0]] || (k[0] === 'Nombre o razón social' ? nom : '');
+        return '<div class="campo"><label>' + esc(k[1]) + '</label><input type="text" data-fi="' + esc(k[0]) + '" value="' + esc(v) + '"' + (k[0] === 'Email' ? ' inputmode="email"' : k[0] === 'Código postal' ? ' inputmode="numeric"' : '') + '></div>';
+      }).join('') +
+      '<div class="sec-prop">Factura</div><div class="campo"><label for="fa-ser">Servicio (sale en el concepto, con el mes)</label><input type="text" id="fa-ser" value="' + esc(pre ? pre.servicio : c.servicio || 'Sesiones de entrenamiento personal a domicilio') + '"></div>' +
+      '<div class="campo"><label for="fa-tot">Importe total (IVA incluido)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="fa-tot" value="' + (imp ? Math.round(imp * 100) / 100 : '') + '" oninput="App.facCalc()"><div class="sub" id="fa-des" style="margin-top:4px"></div></div>' +
+      '<div class="campo"><label>Forma de pago</label><div class="opciones" id="fa-forma">' + FORMAS.map(function (x, i) { return '<button class="op' + (x === forma ? ' on' : '') + '" onclick="App.facForma(' + i + ')">' + esc(x.charAt(0).toUpperCase() + x.slice(1)) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="campo"><label for="fa-fecha">Fecha de la factura</label><input type="date" id="fa-fecha" value="' + (pre ? pre.fecha : hoyIso()) + '" max="' + hoyIso() + '"></div>' +
+      '<div class="pie-modal"><button class="btn" onclick="App.ctaAbrir(\'' + id + '\')">Cancelar</button><button class="btn pri" onclick="App.facRevisar()">Revisar</button></div>');
+    facCalc();
+  }
+  function facDesglose(t) { var iva = (FC() || {}).iva || 21, b = Math.round(t / (1 + iva / 100) * 100) / 100; return { base: b, cuota: Math.round((t - b) * 100) / 100, iva: iva }; }
+  function facCalc() { var t = num(val('fa-tot')), x = t > 0 ? facDesglose(t) : null; if ($('fa-des')) $('fa-des').textContent = x ? 'Base ' + eur(x.base) + ' + IVA ' + x.iva + ' % ' + eur(x.cuota) : ''; }
+  function facForma(i) { S.fac.forma = FORMAS[i]; [].forEach.call(document.querySelectorAll('#fa-forma .op'), function (b, k) { b.classList.toggle('on', k === i); }); }
+  function facRevisar() {
+    var F = S.fac, campos = {};
+    [].forEach.call(document.querySelectorAll('[data-fi]'), function (e) { campos[e.getAttribute('data-fi')] = e.value.replace(/\s+/g, ' ').trim(); });
+    var t = num(val('fa-tot')), ser = val('fa-ser').trim(), fecha = val('fa-fecha');
+    if (!campos['Nombre o razón social']) { toast('Pon el nombre o la razón social'); return; }
+    if (!(t > 0)) { toast('Pon el importe'); return; }
+    if (!F.forma) { toast('Elige la forma de pago'); return; }
+    if (ser.length < 4) { toast('Escribe el servicio'); return; }
+    if (!/^\d{4}-\d\d-\d\d$/.test(fecha) || fecha > hoyIso()) { toast('Fecha no válida'); return; }
+    F.datos = { cuenta: F.cuenta, mes: F.mes, fiscal: { id: F.fiscalId, campos: campos }, servicio: ser, total: t, forma: F.forma, fecha: fecha };
+    var x = facDesglose(t);
+    modal('<h3>Emitir la factura</h3><div class="sub">' + esc(campos['Nombre o razón social']) + (campos['NIF'] ? ' · NIF ' + esc(campos['NIF']) : ' · sin NIF') + '</div>' +
+      '<table class="tabla" style="width:100%;margin-top:8px"><tr><td>' + esc(ser) + ' · ' + esc(mesTxt(F.mes)) + '</td><td style="text-align:right">' + eur(x.base) + '</td></tr><tr><td>IVA ' + x.iva + ' %</td><td style="text-align:right">' + eur(x.cuota) + '</td></tr>' +
+      '<tr><td><b>Total</b></td><td style="text-align:right"><b>' + eur(t) + '</b></td></tr></table><div class="sub" style="margin-top:6px">Fecha ' + esc(fechaCorta(fecha)) + ' · ' + esc(F.forma) + '</div>' +
+      '<div class="nota a">El número lo pone Carena al emitir (serie ' + esc(FC().serie) + ', con el mes y el año). Una factura emitida no se puede cambiar ni borrar: si algo está mal, se rectifica.</div>' +
+      '<div class="pie-modal"><button class="btn" onclick="App.facNueva(\'' + F.cuenta + '\')">Volver</button><button class="btn pri" id="fa-ok" onclick="App.facEmitir()">Emitir</button></div>');
+  }
+  function facLlamar(datos) {
+    if (!enLinea()) { toast('Emitir una factura necesita conexión'); return; }
+    var b = $('fa-ok'); if (b) { b.disabled = true; b.textContent = 'Emitiendo…'; }
+    google.script.run.withSuccessHandler(facTras).withFailureHandler(function (e) {
+      var b2 = $('fa-ok'); if (b2) { b2.disabled = false; b2.textContent = 'Emitir'; }
+      toast('No se emitió: ' + (e && e.message || e));
+    }).apiFacturar(datos);
+  }
+  function facEmitir() { var F = S.fac, c = ctaCuenta(F.cuenta); if (c && c.provisional && enLinea()) ctaAsegurar(c); facLlamar(F.datos); }
+  function facTras(r) {
+    var f = FC(), F = S.fac || {};
+    f.facturas.push({ id: r.id, numero: r.numero, fecha: r.fecha, mes: r.mes, cuenta: r.cuenta, destinatario: r.destinatario, nif: r.nif, servicio: r.servicio, base: r.base, iva: r.iva,
+                      cuota: r.cuota, total: r.total, forma: r.forma, tipo: r.tipo, rectifica: r.rectifica, motivo: r.motivo, estado: 'emitida', pdf: r.pdf });
+    if (r.tipo === 'rectificativa') f.facturas.forEach(function (x) { if (x.numero === r.rectifica) x.estado = 'rectificada'; });
+    if (F.datos && F.datos.fiscal) {
+      var fi = f.fiscales.filter(function (x) { return x.id === F.datos.fiscal.id; })[0];
+      if (!fi) { fi = { id: F.datos.fiscal.id, cuenta: F.cuenta }; f.fiscales.push(fi); }
+      Object.keys(F.datos.fiscal.campos).forEach(function (k) { fi[k] = F.datos.fiscal.campos[k]; });
+    }
+    guardar(K.snap, S.snap); S.fac = null;
+    modal('<h3>Factura ' + esc(r.numero) + '</h3><div class="sub">' + eur(r.total) + ' · ' + esc(r.destinatario) + (r.tipo === 'rectificativa' ? ' · rectifica ' + esc(r.rectifica) : '') + '</div>' +
+      '<div class="pie-modal"><a class="btn" href="' + esc(r.pdf) + '" target="_blank" rel="noopener">' + ico('doc') + 'Abrir el PDF</a><button class="btn pri" onclick="App.ctaAbrir(\'' + r.cuenta + '\')">Hecho</button></div>');
+    pintarCuentasSiToca();
+  }
+  function facRectificar(id) {
+    var x = FC().facturas.filter(function (q) { return q.id === id; })[0]; if (!x) return;
+    S.fac = { rect: id, cuenta: x.cuenta };
+    modal('<h3>Rectificar ' + esc(x.numero) + '</h3><div class="sub">Se emite una rectificativa (serie ' + esc(FC().serieR) + ') por ' + eur(-x.total) + ' que anula esta factura. Si hacía falta otra, la haces después.</div>' +
+      '<div class="campo"><label for="fr-mot">Motivo</label><input type="text" id="fr-mot" placeholder="Importe equivocado, datos del cliente…"></div>' +
+      '<div class="pie-modal"><button class="btn" onclick="App.ctaAbrir(\'' + x.cuenta + '\')">Cancelar</button><button class="btn peligro" id="fa-ok" onclick="App.facRectYa()">Emitir rectificativa</button></div>');
+  }
+  function facRectYa() { var mot = val('fr-mot').trim(); if (mot.length < 4) { toast('Escribe el motivo'); return; } facLlamar({ rectifica: S.fac.rect, motivo: mot, fecha: hoyIso() }); }
+  /** Libro de facturas emitidas del año (CSV con punto y coma, para Excel en español y para la gestoría). */
+  function facLibro() {
+    var f = FC(), y = (S.ctaMes || hoyIso()).slice(0, 4), l = f.facturas.filter(function (x) { return x.fecha.slice(0, 4) === y; }).sort(function (a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.numero < b.numero ? -1 : 1; });
+    if (!l.length) { toast('Sin facturas en ' + y); return; }
+    var q = function (v) { var s = String(v === null || v === undefined ? '' : v); return /[";\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, n = function (v) { return v === null || v === undefined ? '' : String(v).replace('.', ','); };
+    var csv = ['Número;Fecha;Tipo;Rectifica;Destinatario;NIF;Servicio;Mes;Base;Tipo IVA;Cuota IVA;Total;Forma de pago'].concat(l.map(function (x) {
+      return [x.numero, fechaCorta(x.fecha) + '/' + x.fecha.slice(0, 4), x.tipo, x.rectifica, x.destinatario, x.nif, x.servicio, x.mes, n(x.base), n(x.iva), n(x.cuota), n(x.total), x.forma].map(q).join(';');
+    })).join('\r\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'Libro de facturas emitidas ' + y + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
 
   // ---------- Cuentas (30/11/2026): quién te paga, sesiones del mes, cobros, «A facturar» y gastos ----------
@@ -985,51 +1227,98 @@ var App = (function () {
   /** Lo de una cuenta en un mes: sesiones (las tuyas o las que cuenta Carena), precio, total y lo cobrado. */
   function ctaDelMes(c, m) {
     var x = CT(), fila = x.meses.filter(function (r) { return r.cuenta === c.id && r.mes === m; })[0] || null;
-    var auto = (x.auto[c.id] || {})[m] || 0, aMano = !!(fila && fila.sesiones !== null && fila.sesiones !== undefined);
+    var auto = ctaAuto(c, m), aMano = !!(fila && fila.sesiones !== null && fila.sesiones !== undefined);
     var ses = aMano ? fila.sesiones : auto, precio = fila && fila.precio !== null && fila.precio !== undefined ? fila.precio : c.precio;
     var total = precio === null || precio === undefined ? 0 : c.tarifa === 'cuota mensual' ? precio : ses * precio;
     var cobros = x.cobros.filter(function (r) { return r.cuenta === c.id && r.mes === m; });
     return { fila: fila, auto: auto, aMano: aMano, sesiones: ses, precio: precio, total: total, cobros: cobros, cobrado: suma(cobros, function (r) { return r.importe; }) };
   }
-  function cuentasDelMes(m) {
-    var x = CT();
-    return x.cuentas.filter(function (c) {
-      return c.estado !== 'baja' || x.meses.some(function (r) { return r.cuenta === c.id && r.mes === m; }) || x.cobros.some(function (r) { return r.cuenta === c.id && r.mes === m; });
-    }).sort(function (a, b) { return (a.orden === null ? 999 : a.orden) - (b.orden === null ? 999 : b.orden) || (a.nombre < b.nombre ? -1 : 1); });
+  function bits(n) { var k = 0; while (n) { n &= n - 1; k++; } return k; }
+  /** Sesiones que cuenta Carena en el mes: días distintos con sesión hecha de alguno de sus clientes (una pareja cuenta una vez por día). */
+  function ctaAuto(c, m) {
+    var x = CT(); if (!x.dias) return (x.auto[c.id] || {})[m] || 0;
+    var b = 0; c.clientes.forEach(function (cid) { b |= ((x.dias[cid] || {})[m] || 0); }); return bits(b);
   }
+  function ctaClientes() {
+    var x = CT(); if (x.clientes) return x.clientes;
+    return (S.snap.clientes || []).map(function (k) { return { id: k.id, nombre: k.nombre, estado: k.estado, pareja: k.pareja || '' }; });
+  }
+  function ctaCli(cid) { return ctaClientes().filter(function (k) { return k.id === cid; })[0] || { id: cid, nombre: cid, estado: 'baja', pareja: '' }; }
+  function ctaNombre(cid) { return ctaCli(cid).nombre || cid; }
+  /** Grupo de una cuenta: el que fijes a mano o, en «auto», el de sus clientes (activo arriba; estacional o pausa en ESTACIONAL; todos de baja en BAJA). */
+  function ctaGrupoAuto(c) {
+    var es = c.clientes.map(function (cid) { return ctaCli(cid).estado; });
+    if (!es.length || es.indexOf('activo') >= 0) return 'activa';
+    return es.indexOf('estacional') >= 0 || es.indexOf('pausa') >= 0 ? 'estacional' : 'baja';
+  }
+  function ctaGrupo(c) { return c.estado === 'activa' || c.estado === 'estacional' || c.estado === 'baja' ? c.estado : ctaGrupoAuto(c); }
+  var GRUPO_TXT = { activa: 'Activos', estacional: 'Estacional', baja: 'Baja' };
+  /** Las cuentas de tus hojas y, para cada cliente que aún no tiene, una provisional (con su pareja, si la pareja tampoco tiene): se crea de verdad al tocarla. */
+  function ctaTodas() {
+    var x = CT(), hay = {}, out = x.cuentas.slice(), lista = ctaClientes();
+    x.cuentas.forEach(function (c) { c.clientes.forEach(function (cid) { hay[cid] = 1; }); });
+    lista.forEach(function (k) {
+      if (hay[k.id]) return;
+      var ps = [k.id], p = k.pareja ? lista.filter(function (o) { return o.id === k.pareja; })[0] : null;
+      if (p && !hay[p.id]) ps.push(p.id);
+      ps.sort(); ps.forEach(function (cid) { hay[cid] = 1; });
+      out.push({ id: 'CTA-V-' + ps.join('-'), nombre: ps.map(ctaNombre).join(' y '), clientes: ps, tarifa: 'por sesión', precio: null, servicio: 'Sesiones de entrenamiento personal a domicilio', estado: 'auto', orden: null, notas: '', provisional: true });
+    });
+    return out;
+  }
+  function cuentasDelMes() {
+    return ctaTodas().sort(function (a, b) { return (a.orden === null ? 999 : a.orden) - (b.orden === null ? 999 : b.orden) || (norm(a.nombre) < norm(b.nombre) ? -1 : 1); });
+  }
+  /** Una cuenta provisional se crea en tus hojas la primera vez que guardas algo en ella. */
+  function ctaAsegurar(c) {
+    if (!c.provisional) return;
+    hacer('cuentas', { accion: 'cuenta', id: c.id, campos: { 'Nombre': c.nombre, 'Clientes': c.clientes.join(', '), 'Tarifa': c.tarifa, 'Servicio': c.servicio, 'Estado': 'auto', 'Orden': CT().cuentas.length + 1 } });
+  }
+  function ctaPlegar(g, abierto) { S.ctaAbierto = S.ctaAbierto || {}; S.ctaAbierto[g] = !!abierto; }
   function pintarCuentas() {
     $('titulo').textContent = 'Cuentas';
     var x = CT();
     if (!x) { $('main').innerHTML = '<div class="vacio">Las cuentas aún no están en Carena.</div>'; return; }
     if (x.error) { $('main').innerHTML = '<div class="vacio">No se pudieron leer las cuentas: ' + esc(x.error) + '</div>'; return; }
     var m = S.ctaMes || (S.ctaMes = hoyIso().slice(0, 7)), dentro = m >= x.desde && m <= x.hasta;
-    var filas = cuentasDelMes(m).map(function (c) { return { c: c, d: ctaDelMes(c, m) }; });
+    var filas = cuentasDelMes(m).map(function (c) { return { c: c, d: ctaDelMes(c, m) }; }), G = { activa: [], estacional: [], baja: [] };
+    filas.forEach(function (f) { G[ctaGrupo(f.c)].push(f); });
     var total = suma(filas, function (f) { return f.d.total; }), cobrado = suma(filas, function (f) { return f.d.cobrado; });
     var res = x.resumen.filter(function (r) { return r.mes === m; })[0] || {}, af = res.aFacturar === undefined ? null : res.aFacturar;
     var gastos = x.gastos.filter(function (g) { return g.mes === m; }), totG = suma(gastos, function (g) { return g.importe; });
     var h = [];
     h.push('<div class="hero"><div><div class="hero-sub" style="display:flex;gap:8px;align-items:center"><button class="btn mini" onclick="App.ctaMes(-1)" aria-label="Mes anterior"' + (mesMas(m, -1) < x.desde ? ' disabled' : '') + '>‹</button>' +
       '<button class="btn mini" onclick="App.ctaMes(1)" aria-label="Mes siguiente"' + (mesMas(m, 1) > x.hasta ? ' disabled' : '') + '>›</button>' + (m !== hoyIso().slice(0, 7) ? '<button class="enlace" onclick="App.ctaMes(0)">Este mes</button>' : '') + '</div>' +
-      '<h1>' + esc(mesTxt(m).charAt(0).toUpperCase() + mesTxt(m).slice(1)) + '</h1><div class="hero-res">' + filas.length + (filas.length === 1 ? ' cuenta' : ' cuentas') + ' · ' + suma(filas, function (f) { return f.d.sesiones; }) + ' sesiones</div></div></div>');
+      '<h1>' + esc(mesTxt(m).charAt(0).toUpperCase() + mesTxt(m).slice(1)) + '</h1><div class="hero-res">' + G.activa.length + (G.activa.length === 1 ? ' cuenta activa' : ' cuentas activas') + ' · ' + suma(filas, function (f) { return f.d.sesiones; }) + ' sesiones</div></div></div>');
     if (!dentro) h.push('<div class="nota a">Este mes queda fuera de lo que trae la app (de ' + esc(mesTxt(x.desde)) + ' a ' + esc(mesTxt(x.hasta)) + ').</div>');
     h.push('<div class="card"><div class="kpi">' +
       '<div>Total del mes<b>' + eur(total) + '</b></div>' +
       '<div>A facturar<b><button class="enlace" onclick="App.ctaAFacturar()" style="font:inherit;color:inherit">' + (af === null ? 'Poner' : eur(af)) + '</button></b></div>' +
+      (FC() ? '<div>Facturado<b>' + eur(facturadoMes(m)) + '</b></div>' : '') +
       '<div>Total − a facturar<b>' + (af === null ? '—' : eur(total - af)) + '</b></div>' +
       '<div>Gastos<b>' + eur(totG) + '</b></div><div>Total − gastos<b>' + eur(total - totG) + '</b></div>' +
       '<div>Cobrado<b>' + eur(cobrado) + '</b></div><div>Pendiente de cobro<b>' + eur(Math.max(0, total - cobrado)) + '</b></div></div></div>');
-    h.push('<div class="sec-prop" style="display:flex;justify-content:space-between;align-items:center"><span>Clientes</span><button class="btn mini" onclick="App.ctaEditar(\'\')">' + ico('mas') + 'Nueva cuenta</button></div>');
-    if (!filas.length) h.push('<div class="vacio">Sin cuentas este mes.</div>');
-    filas.forEach(function (f) {
+    if (FC()) h.push((FC().emisorCompleto ? '' : '<div class="nota a">Para hacer facturas, rellena tus datos en la hoja «Datos del emisor» (Carena · Operativa): faltan ' + esc(FC().faltan.join(', ')) + '.</div>') +
+      '<div style="text-align:right;margin:-4px 0 6px"><button class="enlace" onclick="App.facLibro()">' + ico('doc') + ' Libro de facturas ' + esc(m.slice(0, 4)) + ' (CSV)</button></div>');
+    h.push('<div class="sec-prop" style="display:flex;justify-content:space-between;align-items:center"><span>Activos · ' + G.activa.length + '</span><button class="btn mini" onclick="App.ctaEditar(\'\')">' + ico('mas') + 'Nueva cuenta</button></div>');
+    if (!G.activa.length) h.push('<div class="vacio">Sin cuentas activas.</div>');
+    var tarjeta = function (f) {
       var c = f.c, d = f.d, formas = d.cobros.map(function (r) { return r.forma; }).filter(function (v, i, l) { return v && l.indexOf(v) === i; });
       var pend = d.total - d.cobrado, chips = [];
       if (!c.clientes.length && c.tarifa !== 'cuota mensual') chips.push('<span class="chip a">sin clientes enlazados</span>');
-      if (c.estado === 'baja') chips.push('<span class="chip">de baja</span>');
+      if (c.provisional && c.precio === null) chips.push('<span class="chip">sin precio</span>');
       if (d.total > 0 && d.cobrado >= d.total - 0.005) chips.push('<span class="chip v">' + ico('check') + 'cobrado</span>');
-      else if (d.cobrado > 0) chips.push('<span class="chip o">falta ' + eur(pend) + '</span>');
-      h.push('<button class="card cta-fila" style="display:block;width:100%;text-align:left" onclick="App.ctaAbrir(\'' + c.id + '\')"><div class="nombre" style="display:flex;justify-content:space-between;gap:8px"><span>' + esc(c.nombre) + '</span><b>' + eur(d.total) + '</b></div>' +
+      else if (d.cobrado > 0 && pend > 0.005) chips.push('<span class="chip o">falta ' + eur(pend) + '</span>');
+      else if (d.cobrado > 0) chips.push('<span class="chip a">cobrado ' + eur(-pend) + ' más de lo que suma el mes</span>');
+      return '<button class="card cta-fila' + (c.provisional ? ' prov' : '') + '" style="display:block;width:100%;text-align:left" onclick="App.ctaAbrir(\'' + c.id + '\')"><div class="nombre" style="display:flex;justify-content:space-between;gap:8px"><span>' + esc(c.nombre) + '</span><b>' + eur(d.total) + '</b></div>' +
         '<div class="sub">' + (c.tarifa === 'cuota mensual' ? 'Cuota mensual ' + eur(d.precio) : d.sesiones + (d.sesiones === 1 ? ' sesión' : ' sesiones') + (d.aMano ? ' (a mano)' : '') + ' × ' + eur(d.precio)) +
-        (d.cobrado ? ' · cobrado ' + eur(d.cobrado) + (formas.length ? ' (' + esc(formas.join(', ')) + ')' : '') : '') + '</div>' + (chips.length ? '<div class="chips" style="margin-top:4px">' + chips.join('') + '</div>' : '') + '</button>');
+        (d.cobrado ? ' · cobrado ' + eur(d.cobrado) + (formas.length ? ' (' + esc(formas.join(', ')) + ')' : '') : '') + '</div>' + (chips.length ? '<div class="chips" style="margin-top:4px">' + chips.join('') + '</div>' : '') + '</button>';
+    };
+    G.activa.forEach(function (f) { h.push(tarjeta(f)); });
+    ['estacional', 'baja'].forEach(function (g) {
+      if (!G[g].length) return;
+      var tot = suma(G[g], function (f) { return f.d.total; });
+      h.push('<details class="cta-grupo"' + (S.ctaAbierto && S.ctaAbierto[g] ? ' open' : '') + ' ontoggle="App.ctaPlegar(\'' + g + '\',this.open)"><summary class="sec-prop">' + GRUPO_TXT[g].toUpperCase() + ' · ' + G[g].length + (tot ? ' · ' + eur(tot) : '') + '</summary>' + G[g].map(tarjeta).join('') + '</details>');
     });
     var previos = x.gastos.filter(function (g) { return g.mes === mesMas(m, -1) && g.fijo; });
     h.push('<div class="sec-prop" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><span>Gastos · ' + eur(totG) + '</span><span style="display:flex;gap:6px;flex-wrap:wrap">' +
@@ -1041,12 +1330,13 @@ var App = (function () {
     $('main').innerHTML = h.join('');
   }
   function ctaMes(n) { var x = CT(); var m = n === 0 ? hoyIso().slice(0, 7) : mesMas(S.ctaMes || hoyIso().slice(0, 7), n); if (x && (m < x.desde || m > x.hasta) && n !== 0) return; S.ctaMes = m; pintar(); animar(n > 0 ? 'an-dia-a' : 'an-dia-b'); }
-  function ctaCuenta(id) { return (CT().cuentas || []).filter(function (c) { return c.id === id; })[0] || null; }
+  function ctaCuenta(id) { return ctaTodas().filter(function (c) { return c.id === id; })[0] || null; }
   function ctaAbrir(id) {
     var c = ctaCuenta(id); if (!c) return;
     var m = S.ctaMes, d = ctaDelMes(c, m), pend = Math.max(0, d.total - d.cobrado);
     S.cta = { id: id, forma: '' };
-    var h = '<h3>' + esc(c.nombre) + '</h3><div class="sub">' + esc(mesTxt(m)) + ' · ' + (c.clientes.length ? esc(c.clientes.map(nombreCli).join(' y ')) : 'sin clientes enlazados') + ' · ' + esc(c.tarifa) + (c.precio !== null ? ' ' + eur(c.precio) : '') + '</div>';
+    var h = '<h3>' + esc(c.nombre) + '</h3><div class="sub">' + esc(mesTxt(m)) + ' · ' + (c.clientes.length ? esc(c.clientes.map(ctaNombre).join(' y ')) : 'sin clientes enlazados') + ' · ' + esc(c.tarifa) + (c.precio !== null ? ' ' + eur(c.precio) : '') + ' · ' + GRUPO_TXT[ctaGrupo(c)].toLowerCase() + (c.estado === 'auto' ? ' (según sus clientes)' : '') + '</div>' +
+      (c.provisional ? '<div class="nota n">Aún no está en tus hojas: se crea al guardar algo en ella.</div>' : '');
     if (c.tarifa !== 'cuota mensual') h += '<div class="campo"><label for="cta-ses">Sesiones del mes</label><input type="number" inputmode="decimal" min="0" step="1" id="cta-ses" value="' + (d.aMano ? esc(String(d.sesiones)) : '') + '" placeholder="' + d.auto + ' (las que cuenta Carena)">' +
       '<div class="sub" style="margin-top:4px">Carena cuenta ' + d.auto + ' de lo registrado' + (c.clientes.length > 1 ? ' (en pareja, una por día)' : '') + '. Déjalo vacío para usar ese número.</div></div>';
     h += '<div class="campo"><label for="cta-pre">Precio este mes (IVA incluido)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="cta-pre" value="' + (d.fila && d.fila.precio !== null && d.fila.precio !== undefined ? esc(String(d.fila.precio)) : '') + '" placeholder="' + (c.precio === null ? '' : esc(String(c.precio))) + ' (el de la cuenta)"></div>' +
@@ -1057,6 +1347,7 @@ var App = (function () {
     h += '<div class="campo"><label>Apuntar cobro</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="number" inputmode="decimal" min="0" step="0.01" id="cob-imp" value="' + (pend ? esc(String(Math.round(pend * 100) / 100)) : '') + '" placeholder="Importe" style="flex:1;min-width:110px">' +
       '<input type="date" id="cob-fecha" value="' + hoyIso() + '" style="flex:1;min-width:140px"></div><div class="opciones" id="cob-forma" style="margin-top:8px">' + FORMAS.map(function (f, i) { return '<button class="op" onclick="App.ctaFormaCobro(' + i + ')">' + esc(f.charAt(0).toUpperCase() + f.slice(1)) + '</button>'; }).join('') + '</div>' +
       '<input type="text" id="cob-nota" placeholder="Nota (opcional)" style="margin-top:8px"></div>';
+    h += htmlFacturasCuenta(c, m);
     h += '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cerrar</button><button class="btn pri" id="cob-ok" disabled onclick="App.ctaCobrar()">Apuntar cobro</button></div>';
     modal(h);
   }
@@ -1067,12 +1358,13 @@ var App = (function () {
     if (ses !== null) { if (ses !== '' && !(num(ses) >= 0)) { toast('Sesiones no válidas'); return; } d.sesiones = ses === '' ? '' : num(ses); }
     if (pre !== '' && !(num(pre) >= 0)) { toast('Precio no válido'); return; }
     d.precio = pre === '' ? '' : num(pre);
-    hacer('cuentas', d); toast('Guardado' + (enLinea() ? '' : ' · se sube en cuanto haya red')); ctaAbrir(c.id); pintarCuentasSiToca();
+    ctaAsegurar(c); hacer('cuentas', d); toast('Guardado' + (enLinea() ? '' : ' · se sube en cuanto haya red')); ctaAbrir(c.id); pintarCuentasSiToca();
   }
   function ctaCobrar() {
     var c = ctaCuenta(S.cta.id), imp = num(val('cob-imp')), fecha = val('cob-fecha');
     if (!(imp > 0)) { toast('Pon el importe'); return; }
     if (!S.cta.forma) { toast('Elige cómo te ha pagado'); return; }
+    ctaAsegurar(c);
     hacer('cuentas', { accion: 'cobro', id: uid('COB'), cuenta: c.id, mes: S.ctaMes, fecha: /^\d{4}-\d\d-\d\d$/.test(fecha) ? fecha : hoyIso(), importe: imp, forma: S.cta.forma, notas: val('cob-nota') });
     toast('Cobro apuntado: ' + eur(imp) + ' · ' + S.cta.forma); ctaAbrir(c.id); pintarCuentasSiToca();
   }
@@ -1086,16 +1378,16 @@ var App = (function () {
     var c = id ? ctaCuenta(id) : null, enOtra = {};
     CT().cuentas.forEach(function (x) { if (!c || x.id !== c.id) x.clientes.forEach(function (cid) { enOtra[cid] = x.nombre; }); });
     S.ctaEd = { id: id || uid('CTA') };
-    var act = clientesActivos().slice().sort(function (a, b) { return norm(a.nombre) < norm(b.nombre) ? -1 : 1; }), sel = c ? c.clientes : [];
+    var ORD = { activo: 0, estacional: 1, pausa: 1, baja: 2 }, act = ctaClientes().slice().sort(function (a, b) { return (ORD[a.estado] || 0) - (ORD[b.estado] || 0) || (norm(a.nombre) < norm(b.nombre) ? -1 : 1); }), sel = c ? c.clientes : [];
     modal('<h3>' + (c ? 'Editar la cuenta' : 'Nueva cuenta') + '</h3>' +
       '<div class="campo"><label for="ce-nom">Nombre (como la llamas en tus cuentas)</label><input type="text" id="ce-nom" value="' + esc(c ? c.nombre : '') + '"></div>' +
       '<div class="campo"><label>Clientes (de aquí salen las sesiones que cuenta Carena)</label><div class="lista-ej" style="max-height:30vh">' + act.map(function (k) {
-        return '<label class="item" style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-ce="' + k.id + '"' + (sel.indexOf(k.id) >= 0 ? ' checked' : '') + ' style="width:20px;height:20px"><span>' + esc(k.nombre) + (enOtra[k.id] ? ' <span class="sub">· ya en «' + esc(enOtra[k.id]) + '»</span>' : '') + '</span></label>';
+        return '<label class="item" style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-ce="' + k.id + '"' + (sel.indexOf(k.id) >= 0 ? ' checked' : '') + ' style="width:20px;height:20px"><span>' + esc(k.nombre) + (k.estado && k.estado !== 'activo' ? ' <span class="sub">· ' + esc(k.estado) + '</span>' : '') + (enOtra[k.id] ? ' <span class="sub">· ya en «' + esc(enOtra[k.id]) + '»</span>' : '') + '</span></label>';
       }).join('') + '</div></div>' +
       '<div class="campo"><label for="ce-tar">Tarifa</label><select id="ce-tar">' + opts([['por sesión', 'Por sesión'], ['cuota mensual', 'Cuota mensual']], c ? c.tarifa : 'por sesión') + '</select></div>' +
       '<div class="campo"><label for="ce-pre">Precio (euros, IVA incluido)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="ce-pre" value="' + (c && c.precio !== null ? esc(String(c.precio)) : '') + '"></div>' +
       '<div class="campo"><label for="ce-ser">Servicio (cómo se llama en la factura)</label><input type="text" id="ce-ser" value="' + esc(c ? c.servicio : 'Sesiones de entrenamiento personal a domicilio') + '"></div>' +
-      (c ? '<div class="campo"><label for="ce-est">Estado</label><select id="ce-est">' + opts([['activa', 'Activa'], ['baja', 'De baja']], c.estado) + '</select></div>' : '') +
+      '<div class="campo"><label for="ce-est">Dónde aparece</label><select id="ce-est">' + opts([['auto', 'Según sus clientes' + (c ? ' (ahora: ' + GRUPO_TXT[ctaGrupoAuto(c)].toLowerCase() + ')' : '')], ['activa', 'Activos'], ['estacional', 'ESTACIONAL'], ['baja', 'BAJA']], c ? (c.estado === 'activa' || c.estado === 'estacional' || c.estado === 'baja' ? c.estado : 'auto') : 'auto') + '</select></div>' +
       '<div class="campo"><label for="ce-not">Notas</label><input type="text" id="ce-not" value="' + esc(c ? c.notas : '') + '"></div>' +
       '<div class="pie-modal"><button class="btn" onclick="' + (c ? 'App.ctaAbrir(\'' + c.id + '\')' : 'App.cerrarModal()') + '">Cancelar</button><button class="btn pri" onclick="App.ctaGuardarCuenta()">Guardar</button></div>');
   }
@@ -1105,7 +1397,7 @@ var App = (function () {
     var cl = [].map.call(document.querySelectorAll('[data-ce]:checked'), function (e) { return e.getAttribute('data-ce'); });
     var campos = { 'Nombre': nom, 'Clientes': cl.join(', '), 'Tarifa': val('ce-tar'), 'Precio': pre === '' ? '' : num(pre), 'Servicio': val('ce-ser'), 'Notas': val('ce-not') };
     if ($('ce-est')) campos['Estado'] = val('ce-est');
-    var id = S.ctaEd.id, nueva = !ctaCuenta(id);
+    var id = S.ctaEd.id, cc = ctaCuenta(id), nueva = !cc || !!cc.provisional;
     if (nueva) campos['Orden'] = CT().cuentas.length + 1;
     hacer('cuentas', { accion: 'cuenta', id: id, campos: campos });
     toast(nueva ? 'Cuenta creada' : 'Cuenta guardada'); ctaAbrir(id); pintarCuentasSiToca();
@@ -1844,21 +2136,23 @@ var App = (function () {
     var res = !v.length ? 'Sin visitas en el horario' : activas + (activas === 1 ? ' visita' : ' visitas') + (nH ? ' · ' + nH + (nH === 1 ? ' registrada' : ' registradas') : '') +
       (nN ? ' · ' + nN + ' no se ' + (nN === 1 ? 'hizo' : 'hicieron') : '') + (nP ? ' · <b>' + nP + ' sin registrar</b>' : '') +
       (sig >= 0 ? ' · siguiente a las ' + esc(v[sig].inicio) + ', en ' + enTexto(aMin(v[sig].inicio) - ahora) : esHoy && activas && nH === activas ? ' · día completo' : '');
-    h.push('<div class="hero"><div><div class="hero-sub">' + cuando + (esHoy ? '' : ' · <button class="enlace" onclick="App.dia(0)">Volver a hoy</button>') + '</div><h1>' + esc(fl.charAt(0).toUpperCase() + fl.slice(1)) + '</h1><div class="hero-res">' + res + '</div></div>' +
+    h.push('<div class="hero"><div><div class="hero-sub">' + cuando + (esHoy ? '' : ' · <button class="enlace" onclick="App.dia(0)">Volver a hoy</button>') + (HR() ? ' · <button class="enlace" onclick="App.ir(\'horario\')">Horario</button>' : '') + '</div><h1>' + esc(fl.charAt(0).toUpperCase() + fl.slice(1)) + '</h1><div class="hero-res">' + res + '</div></div>' +
       (activas ? '<svg class="anillo" viewBox="0 0 64 64" width="66" height="66" role="img" aria-label="' + nH + ' de ' + activas + ' visitas registradas"><circle cx="32" cy="32" r="27"/>' + (nH ? '<circle class="a" cx="32" cy="32" r="27" pathLength="100" style="stroke-dasharray:' + Math.round(100 * nH / activas) + ' 100"/>' : '') + '<text x="32" y="37.5" text-anchor="middle">' + nH + '/' + activas + '</text></svg>' : '') + '</div>');
     if (esHoy) h.push(htmlPreguntas(preguntasVisibles()));
     h.push(htmlSemana(dia));
     if (!v.length) h.push('<div class="vacio">No tienes visitas en tu horario este día.</div>');
     v.forEach(function (vi, k) {
       var e = est[k] || (k === sig ? 'sig' : ''), ids = vi.ids.join(','), lista = vi.clientes.filter(function (cid) { return !faltoA(vi, cid); }).join(',');
+      var det = !!(S.hoyDet && S.hoyDet[ids]), quedan = 0;
       var per = vi.clientes.map(function (cid) {
-        var c = I.C[cid] || { nombre: cid }, ses = sesionDe(cid), reg = registradaHoy(cid, dia);
+        var c = I.C[cid] || { nombre: cid }, ses = sesionDe(cid), reg = registradaHoy(cid, dia), cerrada = e === 'nohecha' || !!reg || faltoA(vi, cid);
+        if (!cerrada) quedan++;
         var estado = reg ? '<div class="chips"><span class="chip v">' + ico('check') + 'Registrada' + (reg.origen === 'ficha' ? ' en la ficha' : '') + (reg.rpe !== null && reg.rpe !== undefined && reg.rpe !== '' ? ' · RPE ' + fmtNum(reg.rpe) : '') + (reg.guardada ? '' : ' · pendiente de subir') + '</span></div>'
           : e === 'nohecha' ? '<div class="chips"><span class="chip">No se hizo' + (vi.motivo ? ' · ' + esc(vi.motivo) : '') + '</span></div>'
-          : faltoA(vi, cid) ? '<div class="chips"><span class="chip">No vino' + (vi.motPor[cid] ? ' · ' + esc(vi.motPor[cid]) : '') + '</span><button class="btn mini sec" onclick="App.deshacerVisita(\'' + vi.idPor[cid] + '\')">' + ico('deshacer') + 'Deshacer</button></div>' : resumenSesion(ses);
-        return '<div class="persona"><div class="nombre"><button onclick="App.ir(\'cliente\',\'' + cid + '\')" style="font-weight:600;text-align:left">' + esc(c.nombre || cid) + '</button> <span class="sub">' + esc(cid) + (c.nacimiento ? ' · ' + edad(c.nacimiento) + ' años' : '') + '</span></div>' +
-          estado + (e === 'nohecha' || reg || faltoA(vi, cid) ? '' : chipsCliente(cid, ses) + htmlPropLinea(cid, dia, lista)) + '</div>';
-      }).join('');
+          : faltoA(vi, cid) ? '<div class="chips"><span class="chip">No vino' + (vi.motPor[cid] ? ' · ' + esc(vi.motPor[cid]) : '') + '</span><button class="btn mini sec" onclick="App.deshacerVisita(\'' + vi.idPor[cid] + '\')">' + ico('deshacer') + 'Deshacer</button></div>' : det ? resumenSesion(ses) : '';
+        return '<div class="persona"><div class="nombre"><button onclick="App.ir(\'cliente\',\'' + cid + '\')" style="font-weight:600;text-align:left">' + esc(c.nombre || cid) + '</button> <span class="sub">' + esc(cid) + (det && c.nacimiento ? ' · ' + edad(c.nacimiento) + ' años' : '') + '</span></div>' +
+          estado + (cerrada ? '' : det ? chipsCliente(cid, ses) + htmlPropLinea(cid, dia, lista) : tocaHoy(cid, ses, dia, lista) + avisosHoy(cid, ses, dia, lista)) + '</div>';
+      }).join('') + (quedan ? '<button class="enlace ver-det" onclick="App.hoyDetalle(\'' + ids + '\')">' + (det ? 'Menos detalle' : 'Ver detalle') + '</button>' : '');
       var marca = e === 'hecha' ? '<span class="est v">' + ico('check') + '</span>' : e === 'nohecha' ? '<span class="est x">No</span>' : e === 'pasada' ? '<span class="est p">Sin registrar</span>'
         : e === 'ahora' ? '<span class="est o">Ahora</span>' : e === 'sig' ? '<span class="est">en ' + enCorto(aMin(vi.inicio) - ahora) + '</span>' : '';
       var acc = e === 'hecha' ? '' : e === 'nohecha' ? '<button class="btn mini sec" onclick="App.deshacerVisita(\'' + ids + '\')">' + ico('deshacer') + 'Deshacer</button>'
@@ -1869,6 +2163,34 @@ var App = (function () {
     h.push('<div style="text-align:center;margin-top:18px"><button class="btn" onclick="App.sinCita()">Sesión sin cita</button></div>');
     $('main').innerHTML = h.join('');
   }
+
+  /** Hoy, en corto: qué toca a cada cliente. Con Carena, la propuesta (se abre al tocarla); si no, el día de v4. */
+  function tocaHoy(cid, ses, dia, lista) {
+    if (esOnline(cid)) return '<div class="toca sub">Online · sin plan a domicilio</div>';
+    var p = propLista(cid, dia), conC = conCarena(cid);
+    if (conC && p && p.estado === 'ok') return '<button class="toca" onclick="App.verProp(\'' + lista + '\',\'' + dia + '\')"><b>Toca:</b> ' + esc(tituloProp(p)) + (p.sombra ? ' (en sombra)' : '') + ' <span aria-hidden="true">›</span></button>';
+    if (ses) return '<div class="toca"><b>Toca:</b> ' + esc([ses.dia ? 'Día ' + ses.dia : '', ses.formato || ''].filter(Boolean).join(' · ') || 'la sesión de v4') + '</div>';
+    if (conC) return '<div class="toca sub">Carena aún no tiene propuesta · en «Ver detalle» puedes pedirla</div>';
+    return '<div class="toca sub">Sin sesión planificada</div>';
+  }
+  /** Avisos de la visita en corto: lo de seguridad siempre (ejercicios en rojo, Carena no propone); del resto, los dos primeros y «+n». */
+  function avisosHoy(cid, ses, dia, lista) {
+    var c = I.C[cid] || {}, fijo = [], resto = [], rojo = 0, p = esOnline(cid) ? null : propLista(cid, dia);
+    if (ses) ses.filas.forEach(function (f) { seguridad(cid, f.ejercicio).forEach(function (s) { if (s.n === 'r') rojo++; }); });
+    if (rojo) fijo.push('<span class="chip r">' + ico('stop') + rojo + ' en rojo</span>');
+    if (p && p.estado !== 'ok' && conCarena(cid)) fijo.push('<span class="chip ' + (p.sombra ? 'a' : 'r') + '">' + ico(p.sombra ? 'alerta' : 'stop') + 'Carena no propone</span>');
+    var ab = p && p.estado === 'ok' ? abiertas(p).length : 0;
+    if (ab) resto.push('<span class="chip a">' + ab + (ab === 1 ? ' pregunta' : ' preguntas') + '</span>');
+    if (tocaValorar(cid)) resto.push('<span class="chip z">' + ico('regla') + 'Toca valorar</span>');
+    if (!c.consentimiento) resto.push('<span class="chip a">' + ico('doc') + 'Sin consentimiento</span>');
+    var pc = (I.cond[cid] || []).filter(function (x) { return x.estado === 'por confirmar'; }).length;
+    if (pc) resto.push('<span class="chip a">' + pc + ' por confirmar</span>');
+    var av = (I.av[cid] || []).length; if (av) resto.push('<span class="chip a">' + av + (av === 1 ? ' aviso' : ' avisos') + '</span>');
+    if (encargoDe(lista.split(','), dia)) resto.push('<span class="chip o">encargo</span>');
+    var ver = fijo.concat(resto.slice(0, 2)), mas = resto.length - 2;
+    return ver.length ? '<div class="chips">' + ver.join('') + (mas > 0 ? '<span class="chip">+' + mas + '</span>' : '') + '</div>' : '';
+  }
+  function hoyDetalle(ids) { S.hoyDet = S.hoyDet || {}; S.hoyDet[ids] = !S.hoyDet[ids]; pintar(); }
   function cambiarDia(n) { S.dia = n === 0 ? hoyIso() : sumar(S.dia || hoyIso(), n); pintar(); animar(n > 0 ? 'an-dia-a' : n < 0 ? 'an-dia-b' : 'an-sube'); }
   function diaEn(iso) { if (iso === S.dia) return; var d = dias(S.dia || hoyIso(), iso); S.dia = iso; pintar(); animar(d > 0 ? 'an-dia-a' : 'an-dia-b'); }
   function visitaDeIds(ids) { var a = (S.snap.agenda || []).filter(function (x) { return ids.indexOf(x.id) >= 0; }); return a; }
@@ -3577,7 +3899,9 @@ var App = (function () {
   document.addEventListener('DOMContentLoaded', arrancar);
 
   return { ctaMes: ctaMes, ctaAbrir: ctaAbrir, ctaFormaCobro: ctaFormaCobro, ctaGuardarMes: ctaGuardarMes, ctaCobrar: ctaCobrar, ctaAnularCobro: ctaAnularCobro, ctaAnularCobroYa: ctaAnularCobroYa,
-           ctaEditar: ctaEditar, ctaGuardarCuenta: ctaGuardarCuenta, ctaAFacturar: ctaAFacturar, ctaGuardarAF: ctaGuardarAF, ctaGasto: ctaGasto, ctaGuardarGasto: ctaGuardarGasto, ctaFactura: ctaFactura, ctaAnularGasto: ctaAnularGasto, ctaTraerFijos: ctaTraerFijos,
+           ctaEditar: ctaEditar, ctaGuardarCuenta: ctaGuardarCuenta, ctaAFacturar: ctaAFacturar, ctaGuardarAF: ctaGuardarAF, ctaGasto: ctaGasto, ctaGuardarGasto: ctaGuardarGasto, ctaFactura: ctaFactura, ctaPlegar: ctaPlegar, hoyDetalle: hoyDetalle,
+           facNueva: facNueva, facCalc: facCalc, facForma: facForma, facRevisar: facRevisar, facEmitir: facEmitir, facRectificar: facRectificar, facRectYa: facRectYa, facLibro: facLibro,
+           horSemana: horSemana, horEditar: horEditar, heTipo: heTipo, heCli: heCli, heAlc: heAlc, horGuardar: horGuardar, horQuitar: horQuitar, horQuitarYa: horQuitarYa, horDeshacer: horDeshacer, horDiferencias: horDiferencias, horFuente: horFuente, horFuenteYa: horFuenteYa, ctaAnularGasto: ctaAnularGasto, ctaTraerFijos: ctaTraerFijos,
            ir: ir, dia: cambiarDia, diaEn: diaEn, noSeHizo: noSeHizo, nshMotivo: nshMotivo, nshQuien: nshQuien, noVino: noVino, nvMotivo: nvMotivo, guardarNoVino: guardarNoVino, seVa: seVa, confirmarSeVa: confirmarSeVa, rondasHoy: rondasHoy, guardarNoSeHizo: guardarNoSeHizo, deshacerVisita: deshacerVisita,
     verVideo: verVideo, editarVideo: editarVideo, guardarVideo: guardarVideo, altaV4: altaV4, altaV4Carena: altaV4Carena, altaNinguna: altaNinguna, crono: crono, cronoIr: cronoIr, cronoCero: cronoCero, cronoModo: cronoModo, cronoMas: cronoMas, cronoPre: cronoPre, cronoMin: cronoMin, empezar: empezarOSeguir, sinCita: sinCita, sinCitaOk: sinCitaOk, marcar: marcar, quitar: quitar, todo: todoComoEstaba,
            igual: function () { S.reg.igual = !S.reg.igual; guardarReg(); pintarSesion(); }, cerrar: cerrar, pendientesReg: pendientesReg, cambiar: abrirCambio,

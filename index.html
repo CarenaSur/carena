@@ -474,7 +474,7 @@ label.casilla>span{flex:1;min-width:0;line-height:1.35}
 /* Carena · app instalable. Sustituye a google.script.run: las mismas llamadas viajan por HTTPS a la puerta de Carena
    con la llave de este dispositivo. Sin llave, pide el código de vincular. La llave no sale nunca en una dirección. */
 (function () {
-  var API = 'https://script.google.com/macros/s/AKfycbxtLs2MiSr52HQPnSsGSvvdAmWpP6Dtfc5g6NQlk-DboxpCTOpl31e71q6lfHcmJ_KL/exec', KT = 'carena.llave.v1', KN = 'carena.dispositivo.v1', VERSION = '0.13.0';
+  var API = 'https://script.google.com/macros/s/AKfycbxtLs2MiSr52HQPnSsGSvvdAmWpP6Dtfc5g6NQlk-DboxpCTOpl31e71q6lfHcmJ_KL/exec', KT = 'carena.llave.v1', KN = 'carena.dispositivo.v1', VERSION = '0.14.0';
   function leer(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function poner(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   function pedir(cuerpo) {
@@ -587,7 +587,7 @@ var App = (function () {
   var I = {};
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var VERSION = '0.13.0', T0 = Date.now();
+  var VERSION = '0.14.0', T0 = Date.now();
 
   // ---------- Utilidades ----------
   var memoria = {};
@@ -1491,8 +1491,9 @@ var App = (function () {
     var porClave = {}, out = [];
     S.snap.agenda.filter(function (a) { return a.fecha === dia; }).forEach(function (a) {
       var k = a.fecha + a.inicio + [a.cliente].concat(a.con ? a.con.split(/\s*,\s*/) : []).sort().join('+'), vi = porClave[k];
-      if (!vi) { vi = porClave[k] = { fecha: a.fecha, inicio: a.inicio, fin: a.fin, clientes: [a.cliente].concat(a.con ? a.con.split(/\s*,\s*/) : []), etiqueta: a.etiqueta, ids: [], res: [], motivo: '' }; out.push(vi); }
+      if (!vi) { vi = porClave[k] = { fecha: a.fecha, inicio: a.inicio, fin: a.fin, clientes: [a.cliente].concat(a.con ? a.con.split(/\s*,\s*/) : []), etiqueta: a.etiqueta, ids: [], res: [], motivo: '', idPor: {}, resPor: {}, motPor: {} }; out.push(vi); }
       vi.ids.push(a.id); vi.res.push(a.resultado || ''); if (a.motivo) vi.motivo = a.motivo;
+      vi.idPor[a.cliente] = a.id; vi.resPor[a.cliente] = a.resultado || ''; vi.motPor[a.cliente] = a.motivo || '';
     });
     out.forEach(function (vi) { vi.resultado = vi.res.length && vi.res.every(function (r) { return r === 'no hecha'; }) ? 'no hecha' : ''; });
     return out;
@@ -1558,8 +1559,10 @@ var App = (function () {
   function aMin(h) { var p = String(h || '').split(':'); return Number(p[0]) * 60 + Number(p[1] || 0); }
   function enTexto(m) { return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); }
   function lunesDe(iso) { var p = iso.split('-').map(Number); return sumar(iso, -((new Date(p[0], p[1] - 1, p[2]).getDay() + 6) % 7)); }
+  function faltoA(vi, cid) { return (vi.resPor || {})[cid] === 'no hecha'; }
   function estadoVisita(vi, dia) {
-    if (vi.clientes.every(function (cid) { return registradaHoy(cid, dia); })) return 'hecha';
+    // En pareja, la visita está hecha cuando cada uno está registrado o no vino (y al menos uno vino)
+    if (vi.clientes.every(function (cid) { return registradaHoy(cid, dia) || faltoA(vi, cid); }) && vi.clientes.some(function (cid) { return registradaHoy(cid, dia); })) return 'hecha';
     return vi.resultado === 'no hecha' ? 'nohecha' : '';
   }
   function visitaHecha(vi, dia) { return estadoVisita(vi, dia) === 'hecha'; }
@@ -1597,13 +1600,14 @@ var App = (function () {
     h.push(htmlSemana(dia));
     if (!v.length) h.push('<div class="vacio">No tienes visitas en tu horario este día.</div>');
     v.forEach(function (vi, k) {
-      var e = est[k] || (k === sig ? 'sig' : ''), ids = vi.ids.join(','), lista = vi.clientes.join(',');
+      var e = est[k] || (k === sig ? 'sig' : ''), ids = vi.ids.join(','), lista = vi.clientes.filter(function (cid) { return !faltoA(vi, cid); }).join(',');
       var per = vi.clientes.map(function (cid) {
         var c = I.C[cid] || { nombre: cid }, ses = sesionDe(cid), reg = registradaHoy(cid, dia);
         var estado = reg ? '<div class="chips"><span class="chip v">' + ico('check') + 'Registrada' + (reg.origen === 'ficha' ? ' en la ficha' : '') + (reg.rpe !== null && reg.rpe !== undefined && reg.rpe !== '' ? ' · RPE ' + fmtNum(reg.rpe) : '') + (reg.guardada ? '' : ' · pendiente de subir') + '</span></div>'
-          : e === 'nohecha' ? '<div class="chips"><span class="chip">No se hizo' + (vi.motivo ? ' · ' + esc(vi.motivo) : '') + '</span></div>' : resumenSesion(ses);
+          : e === 'nohecha' ? '<div class="chips"><span class="chip">No se hizo' + (vi.motivo ? ' · ' + esc(vi.motivo) : '') + '</span></div>'
+          : faltoA(vi, cid) ? '<div class="chips"><span class="chip">No vino' + (vi.motPor[cid] ? ' · ' + esc(vi.motPor[cid]) : '') + '</span><button class="btn mini sec" onclick="App.deshacerVisita(\'' + vi.idPor[cid] + '\')">' + ico('deshacer') + 'Deshacer</button></div>' : resumenSesion(ses);
         return '<div class="persona"><div class="nombre"><button onclick="App.ir(\'cliente\',\'' + cid + '\')" style="font-weight:600;text-align:left">' + esc(c.nombre || cid) + '</button> <span class="sub">' + esc(cid) + (c.nacimiento ? ' · ' + edad(c.nacimiento) + ' años' : '') + '</span></div>' +
-          estado + (e === 'nohecha' || reg ? '' : chipsCliente(cid, ses) + htmlPropLinea(cid, dia, lista)) + '</div>';
+          estado + (e === 'nohecha' || reg || faltoA(vi, cid) ? '' : chipsCliente(cid, ses) + htmlPropLinea(cid, dia, lista)) + '</div>';
       }).join('');
       var marca = e === 'hecha' ? '<span class="est v">' + ico('check') + '</span>' : e === 'nohecha' ? '<span class="est x">No</span>' : e === 'pasada' ? '<span class="est p">Sin registrar</span>'
         : e === 'ahora' ? '<span class="est o">Ahora</span>' : e === 'sig' ? '<span class="est">en ' + enCorto(aMin(vi.inicio) - ahora) + '</span>' : '';
@@ -1622,12 +1626,20 @@ var App = (function () {
     var ids = lista.split(','), ag = visitaDeIds(ids); if (!ag.length) return;
     var quien = ag.map(function (a) { return nombreCorto(a.cliente); }).filter(function (x, i, l) { return l.indexOf(x) === i; }).join(' y ');
     var motivos = S.snap.motivosVisita || ['cancela el cliente', 'cancelo yo', 'se recupera otro día', 'festivo o vacaciones', 'otro'];
-    S.nsh = { ids: ids, motivo: '' };
+    var quienes = ag.filter(function (a, i, l) { return l.map(function (x) { return x.cliente; }).indexOf(a.cliente) === i; });
+    S.nsh = { ids: ids, todos: ids, motivo: '', ag: quienes.map(function (a) { return { id: a.id, cliente: a.cliente }; }) };
     modal('<h3>' + (ag[0].fecha > hoyIso() ? 'No se hará' : 'No se hizo') + '</h3><div class="sub">' + esc(quien) + ' · ' + esc(fechaLarga(ag[0].fecha)) + ' · ' + esc(ag[0].inicio) + '</div>' +
+      (quienes.length > 1 ? '<div class="campo"><label>¿Quién?</label><div class="opciones" id="nsh-quien">' + '<button class="op on" onclick="App.nshQuien(-1)">Los dos</button>' +
+        quienes.map(function (a, k) { return '<button class="op" onclick="App.nshQuien(' + k + ')">Solo ' + esc(nombreCorto(a.cliente)) + '</button>'; }).join('') + '</div></div>' : '') +
       '<div class="opciones" id="nsh-op" style="margin-top:12px">' + motivos.map(function (m, i) { return '<button class="op" onclick="App.nshMotivo(' + i + ')">' + esc(m.charAt(0).toUpperCase() + m.slice(1)) + '</button>'; }).join('') + '</div>' +
       '<div class="campo"><label for="nsh-nota">Nota (opcional; obligatoria si es «otro»)</label><input type="text" id="nsh-nota" placeholder="p. ej. se recupera el jueves a las 18:00"></div>' +
       '<div class="nota n">Queda en Carena y se tacha en tu horario con una nota. Se puede deshacer.</div>' +
       '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" id="nsh-ok" disabled onclick="App.guardarNoSeHizo()">Guardar</button></div>');
+  }
+  function nshQuien(k) {
+    var n = S.nsh; if (!n) return;
+    n.ids = k < 0 ? n.todos : [n.ag[k].id];
+    [].forEach.call(document.querySelectorAll('#nsh-quien .op'), function (b, j) { b.classList.toggle('on', j === k + 1); });
   }
   function nshMotivo(i) {
     var motivos = S.snap.motivosVisita || ['cancela el cliente', 'cancelo yo', 'se recupera otro día', 'festivo o vacaciones', 'otro'];
@@ -1739,6 +1751,64 @@ var App = (function () {
     if (saltadas) toast(saltadas + ' descartado' + (saltadas > 1 ? 's' : '') + ' sin marcar: decide tú si se hizo');
   }
   function esDescartado(cid, eid) { var t = I.tol[cid + '|' + eid]; return !!(t && /^descartado/.test(t.estado)); }
+  /** Rondas de hoy de un cliente: las filas del principal que van por rondas (no las de un bloque de densidad). */
+  function rondasCli(p) {
+    var fs = p.filas.filter(function (f) { return f.bloque === 'principal' && !f.grupo && f.estado !== 'quitada'; });
+    var v = fs.map(function (f) { return num(f.val.rondas) !== null ? num(f.val.rondas) : num(f.pres.rondas); }).filter(function (x) { return x !== null; });
+    return { fs: fs, n: v.length ? Math.max.apply(null, v) : null };
+  }
+  function htmlAccCli(cid, p) {
+    var r = S.reg, rc = rondasCli(p), ops = [1, 2, 3]; if (rc.n !== null && ops.indexOf(rc.n) < 0) ops.push(rc.n);
+    return '<div class="acciones" style="margin:8px 0 2px;gap:6px;flex-wrap:wrap;align-items:center">' +
+      (r.clientes.length === 2 ? '<button class="btn mini sec" onclick="App.noVino(\'' + cid + '\')">No ha venido</button>' : '') +
+      '<button class="btn mini' + (p.acortada ? ' pri' : ' sec') + '" onclick="App.seVa(\'' + cid + '\')">' + (p.acortada ? ico('check') + 'Se fue antes' : 'Se va') + '</button>' +
+      (rc.fs.length ? '<label class="sub" style="display:flex;align-items:center;gap:6px;white-space:nowrap">Rondas hoy <select onchange="App.rondasHoy(\'' + cid + '\',this.value)">' + opts(ops, rc.n === null ? '' : rc.n, rc.n === null ? '—' : undefined) + '</select></label>' : '') + '</div>';
+  }
+  function rondasHoy(cid, n) {
+    toque(); n = Number(n); if (!(n >= 1)) return;
+    rondasCli(S.reg.por[cid]).fs.forEach(function (f) { f.val.rondas = n; });
+    guardarReg(); pintarSesion(); toast(nombreCorto(cid) + ': ' + n + (n === 1 ? ' ronda' : ' rondas') + ' hoy');
+  }
+  function otroDe(cid) { var c = S.reg.clientes; return c.length === 2 ? (c[0] === cid ? c[1] : c[0]) : ''; }
+  function noVino(cid) {
+    var p = S.reg.por[cid], marcadas = hechas(p), otro = otroDe(cid), motivos = S.snap.motivosVisita || ['cancela el cliente', 'cancelo yo', 'se recupera otro día', 'festivo o vacaciones', 'otro'];
+    S.nv = { cid: cid, motivo: '' };
+    modal('<h3>' + esc(nombreCorto(cid)) + ' no ha venido</h3><div class="sub">Sale de este registro sin guardarle sesión' + (marcadas ? ' (se pierde lo que le habías marcado: ' + marcadas + ')' : '') +
+      ' y su visita queda como no hecha.' + (otro ? ' ' + esc(nombreCorto(otro)) + ' sigue con lo suyo.' : '') + '</div>' +
+      '<div class="opciones" id="nv-op" style="margin-top:12px">' + motivos.map(function (m, i) { return '<button class="op" onclick="App.nvMotivo(' + i + ')">' + esc(m.charAt(0).toUpperCase() + m.slice(1)) + '</button>'; }).join('') + '</div>' +
+      '<div class="campo"><label for="nv-nota">Nota (opcional; obligatoria si es «otro»)</label><input type="text" id="nv-nota"></div>' +
+      '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" id="nv-ok" disabled onclick="App.guardarNoVino()">Guardar</button></div>');
+  }
+  function nvMotivo(i) {
+    var motivos = S.snap.motivosVisita || ['cancela el cliente', 'cancelo yo', 'se recupera otro día', 'festivo o vacaciones', 'otro'];
+    S.nv.motivo = motivos[i];
+    [].forEach.call(document.querySelectorAll('#nv-op .op'), function (b, k) { b.classList.toggle('on', k === i); });
+    $('nv-ok').disabled = false;
+  }
+  function guardarNoVino() {
+    var n = S.nv, nota = val('nv-nota'); if (!n || !n.motivo) return;
+    if (n.motivo === 'otro' && !nota) { toast('Escribe por qué'); return; }
+    var r = S.reg, cid = n.cid, a = (S.snap.agenda || []).filter(function (x) { return x.cliente === cid && x.fecha === r.dia && x.resultado !== 'no hecha'; })[0];
+    if (a) hacer('visita', { ids: [a.id], resultado: 'no hecha', motivo: n.motivo + (nota ? ' · ' + nota : '') });
+    r.clientes = r.clientes.filter(function (x) { return x !== cid; }); delete r.por[cid]; r.igual = false;
+    S.nv = null; cerrarModal(); guardarReg();
+    if (!r.clientes.length) { S.reg = null; guardarReg(); S.vista = 'hoy'; pintar(); } else pintarSesion();
+    toast(a ? 'Apuntado: ' + nombreCorto(cid) + ' no vino' : nombreCorto(cid) + ' sale del registro (no tenía visita en tu horario)');
+  }
+  function seVa(cid) {
+    var p = S.reg.por[cid];
+    if (p.acortada) { p.acortada = false; guardarReg(); pintarSesion(); toast('Ya no cuenta como acortada'); return; }
+    var pend = p.filas.filter(function (f) { return f.estado === 'prescrita'; }).length, otro = otroDe(cid);
+    modal('<h3>' + esc(nombreCorto(cid)) + ' se va antes</h3><div class="sub">' + (pend ? 'Lo que le queda sin marcar (' + pend + ') pasa a no hecho. ' : '') +
+      'Su sesión se guarda como acortada: cuenta como hecha (lo que sí hizo, molestias y pruebas), pero no baja sus rondas habituales ni cuenta para el bloque.' +
+      (otro ? ' ' + esc(nombreCorto(otro)) + ' sigue con lo suyo.' : '') + '</div>' +
+      '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" onclick="App.confirmarSeVa(\'' + cid + '\')">Se va</button></div>');
+  }
+  function confirmarSeVa(cid) {
+    toque(); var p = S.reg.por[cid];
+    p.filas.forEach(function (f) { if (f.estado === 'prescrita') f.estado = 'quitada'; });
+    p.acortada = true; cerrarModal(); guardarReg(); pintarSesion();
+  }
   function hechas(p) { return p.filas.filter(function (f) { return f.estado === 'hecha' || f.estado === 'cambiada' || f.estado === 'añadida'; }).length; }
   function descFila(f) {
     var v = f.val, p = f.pres, partes = [];                // val nace con lo prescrito: si se borra algo, se ve borrado
@@ -1764,7 +1834,7 @@ var App = (function () {
       S.progAnt[p.sesion] = pct;
       var cab = '<div class="cab-cli"><div class="nombre"><span>' + esc(c.nombre || cid) + '</span><span class="prog">' + hechas(p) + ' de ' + p.filas.filter(function (f) { return f.estado !== 'quitada'; }).length + '</span></div>' +
         '<div class="sub">' + (p.carena ? 'Carena · ' : '') + (p.enfoque ? esc(nombreEnfoque(p.enfoque)) + ' · ' : p.dia ? 'Día ' + esc(p.dia) + ' · ' : '') + esc(p.formato || '') +
-        (p.plan ? (p.plan.bloque ? ' · bloque ' + p.plan.bloque + ', sesión ' + p.plan.sesionBloque : '') + (p.plan.fase ? ' · ' + esc(p.plan.fase) : '') + (p.plan.rpeObjetivo !== null && p.plan.rpeObjetivo !== undefined ? ' · RPE objetivo ≤ ' + fmtNum(p.plan.rpeObjetivo) : '') : p.nueva ? ' · sesión nueva' : '') + '</div>' + chipsCliente(cid, null) + avisosCabecera(cid) + '<div class="prog-b" aria-hidden="true"><i class="' + (pct === 100 ? 'lleno' : '') + '" style="--de:' + ant + '%;width:' + pct + '%"></i></div></div>';
+        (p.plan ? (p.plan.bloque ? ' · bloque ' + p.plan.bloque + ', sesión ' + p.plan.sesionBloque : '') + (p.plan.fase ? ' · ' + esc(p.plan.fase) : '') + (p.plan.rpeObjetivo !== null && p.plan.rpeObjetivo !== undefined ? ' · RPE objetivo ≤ ' + fmtNum(p.plan.rpeObjetivo) : '') : p.nueva ? ' · sesión nueva' : '') + '</div>' + chipsCliente(cid, null) + avisosCabecera(cid) + htmlAccCli(cid, p) + '<div class="prog-b" aria-hidden="true"><i class="' + (pct === 100 ? 'lleno' : '') + '" style="--de:' + ant + '%;width:' + pct + '%"></i></div></div>';
       var cuerpo = [];
       if (!p.filas.length) cuerpo.push('<div style="padding:14px" class="sub">Sin ejercicios. ' + (S.snap.sesiones.ultima[cid] ? '<button class="btn mini" onclick="App.repetir(\'' + cid + '\')">Repetir la última (' + fechaCorta(S.snap.sesiones.ultima[cid].fecha) + ')</button> ' : '') + 'o añade uno. <button class="btn mini" onclick="App.propEnSesion()">' + ico('lista') + 'Pedir propuesta a Carena</button></div>');
       ['calentamiento', 'principal', 'vuelta a la calma'].forEach(function (b) {
@@ -2002,7 +2072,7 @@ var App = (function () {
     r.clientes.forEach(function (cid) {
       var p = r.por[cid], t = techo(cid), cuenta = { hecha: 0, cambiada: 0, 'añadida': 0, quitada: 0 }, prueba = enPruebaHoy(cid, p);
       p.filas.forEach(function (f) { cuenta[f.estado] = (cuenta[f.estado] || 0) + 1; });
-      h += '<div class="card" style="margin-top:12px"><div class="nombre">' + esc(nombreCli(cid)) + '</div><div class="sub">' + cuenta.hecha + ' hechos · ' + cuenta.cambiada + ' cambiados · ' + cuenta['añadida'] + ' añadidos · ' + cuenta.quitada + ' quitados</div>' +
+      h += '<div class="card" style="margin-top:12px"><div class="nombre">' + esc(nombreCli(cid)) + '</div>' + (p.acortada ? '<div class="chips"><span class="chip a">Se fue antes: no baja sus rondas ni cuenta para el bloque</span></div>' : '') + '<div class="sub">' + cuenta.hecha + ' hechos · ' + cuenta.cambiada + ' cambiados · ' + cuenta['añadida'] + ' añadidos · ' + cuenta.quitada + ' quitados</div>' +
         '<div class="campo"><label>RPE de la sesión' + (t !== null ? ' (su techo: ' + fmtNum(t) + ')' : '') + '</label><div class="opciones" data-cid="' + cid + '">' +
         [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<button class="op' + (t !== null && n > t ? ' r' : '') + (num(p.rpe) === n ? ' on' : '') + '" onclick="App.setRpe(\'' + cid + '\',' + n + ',this)">' + n + '</button>'; }).join('') +
         '<button class="op' + (num(p.rpe) !== null && num(p.rpe) % 1 ? ' on' : '') + '" onclick="App.medio(\'' + cid + '\',this)">+½</button></div><div id="rpe-' + cid + '" class="sub" style="margin-top:6px">' + (num(p.rpe) !== null ? 'RPE ' + fmtNum(p.rpe) : 'Sin RPE') + '</div><div id="motivo-rpe-' + cid + '"></div></div>' +
@@ -2083,6 +2153,7 @@ var App = (function () {
     if (t !== null && num(p.rpe) !== null && num(p.rpe) > t) avisos.push({ tipo: 'RPE por encima del techo', valor: fmtNum(p.rpe), limite: fmtNum(t), motivo: p.motivoRpe });
     var ses = { id: p.sesion, cliente: cid, fecha: r.dia, inicio: r.inicio, fin: fin, segundos: Math.round(r.activo / 1000), rpe: p.rpe === null ? '' : p.rpe,
                 motivoRpe: p.motivoRpe, notas: p.notas, formato: p.formato, nueva: p.nueva };
+    if (p.acortada) ses.acortada = true;
     var rf = resultadoFormato(p); if (rf) ses.resultado = rf;
     if (p.nueva && (p.partes || []).length) ses.partes = p.partes;
     if (p.plan && p.plan.aCriterio) ses.aCriterio = true;
@@ -3255,7 +3326,7 @@ var App = (function () {
   }
   document.addEventListener('DOMContentLoaded', arrancar);
 
-  return { ir: ir, dia: cambiarDia, diaEn: diaEn, noSeHizo: noSeHizo, nshMotivo: nshMotivo, guardarNoSeHizo: guardarNoSeHizo, deshacerVisita: deshacerVisita,
+  return { ir: ir, dia: cambiarDia, diaEn: diaEn, noSeHizo: noSeHizo, nshMotivo: nshMotivo, nshQuien: nshQuien, noVino: noVino, nvMotivo: nvMotivo, guardarNoVino: guardarNoVino, seVa: seVa, confirmarSeVa: confirmarSeVa, rondasHoy: rondasHoy, guardarNoSeHizo: guardarNoSeHizo, deshacerVisita: deshacerVisita,
     verVideo: verVideo, editarVideo: editarVideo, guardarVideo: guardarVideo, altaV4: altaV4, altaV4Carena: altaV4Carena, altaNinguna: altaNinguna, crono: crono, cronoIr: cronoIr, cronoCero: cronoCero, cronoModo: cronoModo, cronoMas: cronoMas, cronoPre: cronoPre, cronoMin: cronoMin, empezar: empezarOSeguir, sinCita: sinCita, sinCitaOk: sinCitaOk, marcar: marcar, quitar: quitar, todo: todoComoEstaba,
            igual: function () { S.reg.igual = !S.reg.igual; guardarReg(); pintarSesion(); }, cerrar: cerrar, pendientesReg: pendientesReg, cambiar: abrirCambio,
            setEdit: setEdit, setCarga: setCarga, setCargaTexto: setCargaTexto, guardarCambio: guardarCambio, buscarEj: buscarEj, filtrarEj: filtrarEj,

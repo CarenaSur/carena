@@ -518,7 +518,7 @@ var App = (function () {
   var I = {};
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var VERSION = '0.17.0', T0 = Date.now();
+  var VERSION = '0.18.0', T0 = Date.now();
 
   // ---------- Utilidades ----------
   var memoria = {};
@@ -719,7 +719,7 @@ var App = (function () {
     'Límites': { 'Tipo': 'tipo', 'Valor': 'valor', 'Unidad': 'unidad', 'Mano': 'mano', 'Tipo de carga': 'tipoCarga', 'Estado': 'estado', 'Motivo': 'motivo', 'Origen': 'origen', 'Vigente desde': 'desde', 'Revisar el': 'revisar' },
     'Tolerancia': { 'Ejercicio': 'ejercicio', 'Condición': 'condicion', 'Estado': 'estado', 'Volver a probar el': 'volver', 'Notas': 'notas', 'Propuesta': 'propuesta', 'Pruebas buenas': 'buenas', 'Desde': 'desde' },
     'Ejercicios': { 'Vídeo': 'video', 'Nombre': 'nombre', 'Abreviatura': 'abrev', 'Patrón': 'patron', 'Tipo': 'tipo', 'Posición': 'posicion', 'Material': 'material', 'Alternativas': 'alternativas', 'Unilateral': 'unilateral', 'Nivel': 'nivel', 'Impacto': 'impacto', 'Muñeca': 'muneca', 'Agarre': 'agarre', 'Por encima de la cabeza': 'oh', 'Flexión de columna con carga': 'flexion', 'Presión intraabdominal': 'pia', 'Equilibrio': 'equilibrio', 'Ruido': 'ruido', 'Espacio': 'espacio', 'Dosis típica': 'dosis', 'Consignas': 'consignas', 'Estado': 'estado', 'Notas': 'notas' },
-    'Clientes': { 'Nombre': 'nombre', 'Estado': 'estado', 'Fecha de nacimiento': 'nacimiento', 'Sexo': 'sexo', 'Teléfono': 'telefono', 'Email': 'email', 'Sesiones por semana': 'sesionesSemana', 'Pareja': 'pareja', 'Horario': 'horario', 'Objetivos': 'objetivos', 'Consentimiento firmado': 'consentimiento', 'Notas': 'notas' }
+    'Clientes': { 'Nombre': 'nombre', 'Estado': 'estado', 'Fecha de nacimiento': 'nacimiento', 'Sexo': 'sexo', 'Teléfono': 'telefono', 'Email': 'email', 'Sesiones por semana': 'sesionesSemana', 'Pareja': 'pareja', 'Horario': 'horario', 'Objetivos': 'objetivos', 'Consentimiento firmado': 'consentimiento', 'Notas': 'notas', 'Fecha de alta': 'alta' }
   };
   var TABLA_SNAP = { 'Condiciones': 'condiciones', 'Límites': 'limites', 'Tolerancia': 'tolerancia' };
   function aplicarLocal(op) {
@@ -771,6 +771,12 @@ var App = (function () {
         var rm = x.resumen.filter(function (r) { return r.mes === d.mes; })[0];
         if (!rm) { rm = { mes: d.mes, aFacturar: null, notas: '' }; x.resumen.push(rm); }
         if ('aFacturar' in d) rm.aFacturar = nn(d.aFacturar); if ('notas' in d) rm.notas = d.notas || '';
+      }
+      else if (d.accion === 'fiscal') {
+        var fz = s.facturas; if (!fz || !fz.fiscales) return;
+        var ff = fz.fiscales.filter(function (r) { return r.id === d.id; })[0];
+        if (!ff) { ff = { id: d.id, cuenta: d.cuenta }; fz.fiscales.push(ff); }
+        Object.keys(d.campos || {}).forEach(function (k) { ff[k] = d.campos[k]; });
       }
       else if (d.accion === 'cobro' || d.accion === 'gasto') {
         var lc = d.accion === 'cobro' ? 'cobros' : 'gastos';
@@ -1182,12 +1188,32 @@ var App = (function () {
 
   // ---------- Facturas (01/12/2026): se emiten con conexión; el número lo pone Carena; no se borran, se rectifican ----------
   function FC() { return S.snap && S.snap.facturas; }
+  function ctaFiscal(id) { var f = FC(); return f && f.fiscales ? f.fiscales.filter(function (x) { return x.cuenta === id; })[0] || null : null; }
+  /** Los datos de a nombre de quién va la factura, sin emitir ninguna: los de quien paga, que puede no ser tu cliente. */
+  function ctaDatosFac(id) {
+    var c = ctaCuenta(id), fi = ctaFiscal(id) || {}, nom = c && c.clientes.length === 1 && !fi.id ? ctaNombre(c.clientes[0]) : '';
+    if (!c) return;
+    S.ctaFi = { cuenta: id, id: fi.id || uid('DF') };
+    modal('<h3>Datos de facturación · ' + esc(c.nombre) + '</h3><div class="sub">A nombre de quien paga: puede no ser tu cliente (un familiar, una empresa). Salen ya puestos al hacer la factura.</div>' + FISCAL_C.map(function (k) {
+        var v = fi[k[0]] || (k[0] === 'Nombre o razón social' ? nom : '');
+        return '<div class="campo"><label>' + esc(k[1]) + '</label><input type="text" data-cf="' + esc(k[0]) + '" value="' + esc(v) + '"' + (k[0] === 'Email' ? ' inputmode="email"' : k[0] === 'Código postal' ? ' inputmode="numeric"' : '') + '></div>';
+      }).join('') + '<div class="pie-modal"><button class="btn" onclick="App.ctaAbrir(\'' + id + '\')">Cancelar</button><button class="btn pri" onclick="App.ctaGuardarDatosFac()">Guardar</button></div>');
+  }
+  function ctaGuardarDatosFac() {
+    var F = S.ctaFi, c = ctaCuenta(F.cuenta), campos = {};
+    [].forEach.call(document.querySelectorAll('[data-cf]'), function (e) { campos[e.getAttribute('data-cf')] = String(e.value || '').trim(); });
+    if (!campos['Nombre o razón social']) { toast('Pon el nombre o la razón social'); return; }
+    if (c) ctaAsegurar(c);
+    hacer('cuentas', { accion: 'fiscal', id: F.id, cuenta: F.cuenta, campos: campos });
+    toast('Datos de facturación guardados' + (enLinea() ? '' : ' · se suben en cuanto haya red')); ctaAbrir(F.cuenta);
+  }
   function facDeCuenta(cid, m) { var f = FC(); return f ? f.facturas.filter(function (x) { return x.cuenta === cid && (!m || x.mes === m); }) : []; }
   function facturadoMes(m) { var f = FC(); return f ? suma(f.facturas.filter(function (x) { return x.mes === m; }), function (x) { return x.total; }) : 0; }
   function htmlFacturasCuenta(c, m) {
     if (!FC()) return '';
-    var l = facDeCuenta(c.id, m);
-    return '<div class="sec-prop" style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span>Facturas · ' + eur(suma(l, function (x) { return x.total; })) + '</span><button class="btn mini" onclick="App.facNueva(\'' + c.id + '\')">' + ico('doc') + 'Hacer factura</button></div>' +
+    var l = facDeCuenta(c.id, m), fi = ctaFiscal(c.id);
+    return '<div class="sec-prop" style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span>Facturas · ' + eur(suma(l, function (x) { return x.total; })) + '</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn mini" onclick="App.ctaDatosFac(\'' + c.id + '\')">' + ico('lapiz') + 'Datos de facturación</button><button class="btn mini" onclick="App.facNueva(\'' + c.id + '\')">' + ico('doc') + 'Hacer factura</button></span></div>' +
+      '<div class="sub" style="margin:-2px 0 6px">' + (fi && fi['Nombre o razón social'] ? 'A nombre de ' + esc(fi['Nombre o razón social']) + (fi['NIF'] ? ' · NIF ' + esc(fi['NIF']) : ' · sin NIF') : 'Sin datos de facturación todavía') + ' · ' + esc(c.id) + '</div>' +
       (l.length ? '<table class="tabla" style="width:100%">' + l.map(function (x) {
         return '<tr><td><a href="' + esc(x.pdf) + '" target="_blank" rel="noopener">' + esc(x.numero) + '</a>' + (x.tipo === 'rectificativa' ? '<div class="sub">rectifica ' + esc(x.rectifica) + '</div>' : x.estado === 'rectificada' ? '<div class="sub">rectificada</div>' : '') +
           '</td><td>' + esc(fechaCorta(x.fecha)) + '</td><td style="text-align:right">' + eur(x.total) + '</td><td style="text-align:right">' + (x.tipo === 'ordinaria' && x.estado === 'emitida' ? '<button class="btn mini" onclick="App.facRectificar(\'' + x.id + '\')">Rectificar</button>' : '') + '</td></tr>';
@@ -1207,7 +1233,7 @@ var App = (function () {
     var formas = d.cobros.map(function (r) { return r.forma; }), forma = pre ? pre.forma : formas.length ? formas[formas.length - 1] : '';
     S.fac = { cuenta: id, mes: m, fiscalId: pre ? pre.fiscal.id : fi.id || uid('DF'), forma: forma };
     var imp = pre ? pre.total : d.cobrado > 0 ? d.cobrado : d.total, nom = c.clientes.length === 1 ? ctaNombre(c.clientes[0]) : '';
-    modal('<h3>Factura · ' + esc(c.nombre) + ' · ' + esc(mesTxt(m)) + '</h3><div class="sec-prop">Cliente</div>' + FISCAL_C.map(function (k) {
+    modal('<h3>Factura · ' + esc(c.nombre) + ' · ' + esc(mesTxt(m)) + '</h3><div class="sec-prop">A nombre de</div><div class="sub" style="margin:-4px 0 6px">Quien paga: puede no ser tu cliente.</div>' + FISCAL_C.map(function (k) {
         var v = fi[k[0]] || (k[0] === 'Nombre o razón social' ? nom : '');
         return '<div class="campo"><label>' + esc(k[1]) + '</label><input type="text" data-fi="' + esc(k[0]) + '" value="' + esc(v) + '"' + (k[0] === 'Email' ? ' inputmode="email"' : k[0] === 'Código postal' ? ' inputmode="numeric"' : '') + '></div>';
       }).join('') +
@@ -1307,18 +1333,33 @@ var App = (function () {
   }
   function ctaClientes() {
     var x = CT(); if (x.clientes) return x.clientes;
-    return (S.snap.clientes || []).map(function (k) { return { id: k.id, nombre: k.nombre, estado: k.estado, pareja: k.pareja || '' }; });
+    return (S.snap.clientes || []).map(function (k) { return { id: k.id, nombre: k.nombre, estado: k.estado, pareja: k.pareja || '', alta: k.alta || '', servicio: k.servicio || '' }; });
   }
   function ctaCli(cid) { return ctaClientes().filter(function (k) { return k.id === cid; })[0] || { id: cid, nombre: cid, estado: 'baja', pareja: '' }; }
   function ctaNombre(cid) { return ctaCli(cid).nombre || cid; }
+  /** Código de cuenta como el del cliente: CTA-C31, CTA-C14-15; sin clientes (padres de menores, una sola sesión), CTA-X01… */
+  function ctaCodigo(cl, salvo) {
+    var usados = (CT() ? CT().cuentas : []).map(function (c) { return c.id; }).filter(function (x) { return x !== salvo; });
+    var n = (cl || []).map(function (c) { return String(c).replace(/^C/, ''); }).filter(function (x) { return /^\d+$/.test(x); }).sort(function (a, b) { return Number(a) - Number(b); });
+    var hay = function (c) { return usados.indexOf(c) >= 0; }, k;
+    if (!n.length) { k = 1; while (hay('CTA-X' + dos(k))) k++; return 'CTA-X' + dos(k); }
+    var base = 'CTA-C' + n.join('-'); if (!hay(base)) return base;
+    k = 2; while (hay(base + '-' + k)) k++; return base + '-' + k;
+  }
+  /** Antigüedad de una cuenta: la fecha de alta más antigua de sus clientes (sin clientes, al final). */
+  function ctaAntig(c) {
+    var f = c.clientes.map(function (cid) { return ctaCli(cid).alta || (I.C[cid] || {}).alta || ''; }).filter(Boolean).sort();
+    return f[0] || '9999';
+  }
   /** Grupo de una cuenta: el que fijes a mano o, en «auto», el de sus clientes (activo arriba; estacional o pausa en ESTACIONAL; todos de baja en BAJA). */
   function ctaGrupoAuto(c) {
     var es = c.clientes.map(function (cid) { return ctaCli(cid).estado; });
     if (!es.length || es.indexOf('activo') >= 0) return 'activa';
+    if (es.indexOf('espera') >= 0) return 'espera';
     return es.indexOf('estacional') >= 0 || es.indexOf('pausa') >= 0 ? 'estacional' : 'baja';
   }
   function ctaGrupo(c) { return c.estado === 'activa' || c.estado === 'estacional' || c.estado === 'baja' ? c.estado : ctaGrupoAuto(c); }
-  var GRUPO_TXT = { activa: 'Activos', estacional: 'Estacional', baja: 'Baja' };
+  var GRUPO_TXT = { activa: 'Activos', espera: 'En espera', estacional: 'Estacional', baja: 'Baja' };
   /** Las cuentas de tus hojas y, para cada cliente que aún no tiene, una provisional (con su pareja, si la pareja tampoco tiene): se crea de verdad al tocarla. */
   function ctaTodas() {
     var x = CT(), hay = {}, out = x.cuentas.slice(), lista = ctaClientes();
@@ -1328,12 +1369,13 @@ var App = (function () {
       var ps = [k.id], p = k.pareja ? lista.filter(function (o) { return o.id === k.pareja; })[0] : null;
       if (p && !hay[p.id]) ps.push(p.id);
       ps.sort(); ps.forEach(function (cid) { hay[cid] = 1; });
-      out.push({ id: 'CTA-V-' + ps.join('-'), nombre: ps.map(ctaNombre).join(' y '), clientes: ps, tarifa: 'por sesión', precio: null, servicio: 'Sesiones de entrenamiento personal a domicilio', estado: 'auto', orden: null, notas: '', provisional: true });
+      out.push({ id: ctaCodigo(ps), nombre: ps.map(ctaNombre).join(' y '), clientes: ps, tarifa: 'por sesión', precio: null, servicio: 'Sesiones de entrenamiento personal a domicilio', estado: 'auto', orden: null, notas: '', provisional: true });
     });
     return out;
   }
   function cuentasDelMes() {
-    return ctaTodas().sort(function (a, b) { return (a.orden === null ? 999 : a.orden) - (b.orden === null ? 999 : b.orden) || (norm(a.nombre) < norm(b.nombre) ? -1 : 1); });
+    // De más antigua a más nueva (por la fecha de alta de sus clientes); las que no tienen clientes, al final
+    return ctaTodas().sort(function (a, b) { var x = ctaAntig(a), y = ctaAntig(b); return x < y ? -1 : x > y ? 1 : (norm(a.nombre) < norm(b.nombre) ? -1 : 1); });
   }
   /** Una cuenta provisional se crea en tus hojas la primera vez que guardas algo en ella. */
   function ctaAsegurar(c) {
@@ -1347,7 +1389,7 @@ var App = (function () {
     if (!x) { $('main').innerHTML = '<div class="vacio">Las cuentas aún no están en Carena.</div>'; return; }
     if (x.error) { $('main').innerHTML = '<div class="vacio">No se pudieron leer las cuentas: ' + esc(x.error) + '</div>'; return; }
     var m = S.ctaMes || (S.ctaMes = hoyIso().slice(0, 7)), dentro = m >= x.desde && m <= x.hasta;
-    var filas = cuentasDelMes(m).map(function (c) { return { c: c, d: ctaDelMes(c, m) }; }), G = { activa: [], estacional: [], baja: [] };
+    var filas = cuentasDelMes(m).map(function (c) { return { c: c, d: ctaDelMes(c, m) }; }), G = { activa: [], espera: [], estacional: [], baja: [] };
     filas.forEach(function (f) { G[ctaGrupo(f.c)].push(f); });
     var total = suma(filas, function (f) { return f.d.total; }), cobrado = suma(filas, function (f) { return f.d.cobrado; });
     var res = x.resumen.filter(function (r) { return r.mes === m; })[0] || {}, af = res.aFacturar === undefined ? null : res.aFacturar;
@@ -1381,7 +1423,7 @@ var App = (function () {
         (d.cobrado ? ' · cobrado ' + eur(d.cobrado) + (formas.length ? ' (' + esc(formas.join(', ')) + ')' : '') : '') + '</div>' + (chips.length ? '<div class="chips" style="margin-top:4px">' + chips.join('') + '</div>' : '') + '</button>';
     };
     G.activa.forEach(function (f) { h.push(tarjeta(f)); });
-    ['estacional', 'baja'].forEach(function (g) {
+    ['espera', 'estacional', 'baja'].forEach(function (g) {
       if (!G[g].length) return;
       var tot = suma(G[g], function (f) { return f.d.total; });
       h.push('<details class="cta-grupo"' + (S.ctaAbierto && S.ctaAbierto[g] ? ' open' : '') + ' ontoggle="App.ctaPlegar(\'' + g + '\',this.open)"><summary class="sec-prop">' + GRUPO_TXT[g].toUpperCase() + ' · ' + G[g].length + (tot ? ' · ' + eur(tot) : '') + '</summary>' + G[g].map(tarjeta).join('') + '</details>');
@@ -1444,7 +1486,7 @@ var App = (function () {
     var c = id ? ctaCuenta(id) : null, enOtra = {};
     CT().cuentas.forEach(function (x) { if (!c || x.id !== c.id) x.clientes.forEach(function (cid) { enOtra[cid] = x.nombre; }); });
     S.ctaEd = { id: id || uid('CTA') };
-    var ORD = { activo: 0, estacional: 1, pausa: 1, baja: 2 }, act = ctaClientes().slice().sort(function (a, b) { return (ORD[a.estado] || 0) - (ORD[b.estado] || 0) || (norm(a.nombre) < norm(b.nombre) ? -1 : 1); }), sel = c ? c.clientes : [];
+    var ORD = { activo: 0, espera: 1, estacional: 1, pausa: 1, baja: 2 }, act = ctaClientes().slice().sort(function (a, b) { return (ORD[a.estado] || 0) - (ORD[b.estado] || 0) || (norm(a.nombre) < norm(b.nombre) ? -1 : 1); }), sel = c ? c.clientes : [];
     modal('<h3>' + (c ? 'Editar la cuenta' : 'Nueva cuenta') + '</h3>' +
       '<div class="campo"><label for="ce-nom">Nombre (como la llamas en tus cuentas)</label><input type="text" id="ce-nom" value="' + esc(c ? c.nombre : '') + '"></div>' +
       '<div class="campo"><label>Clientes (de aquí salen las sesiones que cuenta Carena)</label><div class="lista-ej" style="max-height:30vh">' + act.map(function (k) {
@@ -1464,6 +1506,7 @@ var App = (function () {
     var campos = { 'Nombre': nom, 'Clientes': cl.join(', '), 'Tarifa': val('ce-tar'), 'Precio': pre === '' ? '' : num(pre), 'Servicio': val('ce-ser'), 'Notas': val('ce-not') };
     if ($('ce-est')) campos['Estado'] = val('ce-est');
     var id = S.ctaEd.id, cc = ctaCuenta(id), nueva = !cc || !!cc.provisional;
+    if (!cc) id = S.ctaEd.id = ctaCodigo(cl);                     // nueva: su código sale de sus clientes (y ya no cambia)
     if (nueva) campos['Orden'] = CT().cuentas.length + 1;
     hacer('cuentas', { accion: 'cuenta', id: id, campos: campos });
     toast(nueva ? 'Cuenta creada' : 'Cuenta guardada'); ctaAbrir(id); pintarCuentasSiToca();
@@ -2205,6 +2248,7 @@ var App = (function () {
     h.push('<div class="hero"><div><div class="hero-sub">' + cuando + (esHoy ? '' : ' · <button class="enlace" onclick="App.dia(0)">Volver a hoy</button>') + (HR() ? ' · <button class="enlace" onclick="App.ir(\'horario\')">Horario</button>' : '') + '</div><h1>' + esc(fl.charAt(0).toUpperCase() + fl.slice(1)) + '</h1><div class="hero-res">' + res + '</div></div>' +
       (activas ? '<svg class="anillo" viewBox="0 0 64 64" width="66" height="66" role="img" aria-label="' + nH + ' de ' + activas + ' visitas registradas"><circle cx="32" cy="32" r="27"/>' + (nH ? '<circle class="a" cx="32" cy="32" r="27" pathLength="100" style="stroke-dasharray:' + Math.round(100 * nH / activas) + ' 100"/>' : '') + '<text x="32" y="37.5" text-anchor="middle">' + nH + '/' + activas + '</text></svg>' : '') + '</div>');
     if (esHoy) h.push(htmlPreguntas(preguntasVisibles()));
+    if (esHoy) h.push(htmlEspera(hoy));
     h.push(htmlSemana(dia));
     if (!v.length) h.push('<div class="vacio">No tienes visitas en tu horario este día.</div>');
     v.forEach(function (vi, k) {
@@ -2230,6 +2274,26 @@ var App = (function () {
     $('main').innerHTML = h.join('');
   }
 
+  /** Lista de espera: desde 7 días antes, quién empieza y qué le falta. No pasa a activo solo: lo decides tú. */
+  function htmlEspera(hoy) {
+    var l = S.snap.clientes.filter(function (c) { return c.estado === 'espera' && c.alta && dias(hoy, c.alta) <= 7; }).sort(function (a, b) { return a.alta < b.alta ? -1 : 1; });
+    if (!l.length) return '';
+    return '<div class="card"><div class="nombre" style="display:flex;gap:8px;align-items:center">' + ico('alta') + 'Lista de espera</div>' + l.map(function (c) {
+      var n = dias(hoy, c.alta), falta = [];
+      if (!c.consentimiento) falta.push('consentimiento');
+      if (!((S.snap.valoraciones || {})[c.id] || {}).ultima) falta.push('valoración inicial');
+      return '<div class="preg"><div><b>' + esc(c.nombre) + '</b> <span class="sub">' + esc(c.id) + '</span><div class="sub">' + (n > 0 ? 'Empieza ' + (n === 1 ? 'mañana' : 'en ' + n + ' días') : n === 0 ? 'Empieza hoy' : 'Tenía que empezar el ' + esc(fechaMedia(c.alta))) + ' (' + esc(fechaMedia(c.alta)) + ')' +
+        (falta.length ? ' · falta ' + esc(falta.join(' y ')) : ' · lo tiene todo') + '</div></div><div class="acciones" style="margin:0"><button class="btn mini' + (n <= 0 ? ' pri' : '') + '" onclick="App.pasarActivo(\'' + c.id + '\')">Pasar a activo</button></div></div>';
+    }).join('') + '</div>';
+  }
+  function pasarActivo(cid) {
+    var c = I.C[cid]; if (!c) return;
+    var falta = []; if (!c.consentimiento) falta.push('el consentimiento'); if (!((S.snap.valoraciones || {})[cid] || {}).ultima) falta.push('la valoración inicial');
+    modal('<h3>Pasar a activo · ' + esc(c.nombre) + '</h3><div class="sub">Su fecha de alta pasa a ser hoy (' + esc(fechaMedia(hoyIso())) + ') y entra en tus listas de activos.</div>' +
+      (falta.length ? '<div class="nota a">Le falta ' + esc(falta.join(' y ')) + '. Hazlo antes de la primera sesión.</div>' : '') +
+      '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" onclick="App.pasarActivoYa(\'' + cid + '\')">Pasar a activo</button></div>');
+  }
+  function pasarActivoYa(cid) { hacer('cliente', { cliente: cid, campos: { 'Estado': 'activo', 'Fecha de alta': hoyIso() }, motivo: 'Sale de la lista de espera' }); cerrarModal(); pintar(); toast('Ya está en activos'); }
   /** Hoy, en corto: qué toca a cada cliente. Con Carena, la propuesta (se abre al tocarla); si no, el día de v4. */
   function tocaHoy(cid, ses, dia, lista) {
     if (esOnline(cid)) return '<div class="toca sub">Online · sin plan a domicilio</div>';
@@ -2951,7 +3015,8 @@ var App = (function () {
   function pintarClientes() {
     $('titulo').textContent = 'Clientes';
     var q = norm(S.filtro), lista = S.snap.clientes.filter(function (c) { return !q || norm(c.nombre + ' ' + c.id).indexOf(q) >= 0; })
-      .sort(function (a, b) { return (a.estado === 'activo' ? 0 : 1) - (b.estado === 'activo' ? 0 : 1) || (a.nombre < b.nombre ? -1 : 1); });
+      .sort(function (a, b) { var x = ORD_CLI[a.estado] === undefined ? 9 : ORD_CLI[a.estado], y = ORD_CLI[b.estado] === undefined ? 9 : ORD_CLI[b.estado]; return x - y || ((a.alta || '9999') < (b.alta || '9999') ? -1 : (a.alta || '9999') > (b.alta || '9999') ? 1 : 0) || (a.id < b.id ? -1 : 1); });
+    var grupoVisto = {};
     $('main').innerHTML = '<div class="buscar"><input type="search" placeholder="Buscar cliente" value="' + esc(S.filtro) + '" oninput="App.filtro(this.value)"><button class="btn" onclick="App.nuevaAlta()">' + ico('alta') + 'Alta</button><button class="btn" onclick="App.invitar()">' + ico('chat') + 'A distancia</button></div>' + htmlAltasDistancia() + '<div class="caja">' +
       lista.map(function (c) {
         var marcas = [], nav = (I.av[c.id] || []).length;
@@ -2959,11 +3024,16 @@ var App = (function () {
         if (tocaValorar(c.id)) marcas.push('<span class="chip z" title="Toca valorar">' + ico('regla') + '<span class="t">valorar</span></span>');
         if (nav) marcas.push('<span class="chip a" title="' + nav + ' avisos">' + ico('alerta') + nav + '</span>');
         var meta = ['<span>' + esc(c.id) + '</span>'];
-        if (c.estado && c.estado !== 'activo') meta.push('<span>' + esc(c.estado) + '</span>');
+        if (c.estado === 'espera') meta.push('<span>empieza el ' + esc(fechaMedia(c.alta)) + '</span>');
+        else if (c.estado && c.estado !== 'activo') meta.push('<span>' + esc(c.estado) + '</span>');
+        if (c.servicio === 'online') meta.push('<span>online</span>');
+        var g = ORD_CLI[c.estado] === undefined ? 9 : ORD_CLI[c.estado], cab = grupoVisto[g] ? '' : '<div class="sec-prop" style="padding:14px 16px 4px;margin:0">' + esc(GRUPO_CLI[g] || 'Otros') + ' · ' + lista.filter(function (x) { return (ORD_CLI[x.estado] === undefined ? 9 : ORD_CLI[x.estado]) === g; }).length + '</div>';
+        grupoVisto[g] = 1;
         if (c.pareja) meta.push('<span>con ' + esc(nombreCorto(c.pareja)) + '</span>');
-        return '<button class="item cli" onclick="App.ir(\'cliente\',\'' + c.id + '\')"><span class="izq">' + avatar(c) + '<span class="txt"><span class="nombre">' + esc(c.nombre) + '</span><span class="meta">' + meta.join('') + '</span></span></span><span class="der">' + marcas.join('') + ico('chev', 'chev') + '</span></button>';
+        return cab + '<button class="item cli" onclick="App.ir(\'cliente\',\'' + c.id + '\')"><span class="izq">' + avatar(c) + '<span class="txt"><span class="nombre">' + esc(c.nombre) + '</span><span class="meta">' + meta.join('') + '</span></span></span><span class="der">' + marcas.join('') + ico('chev', 'chev') + '</span></button>';
       }).join('') + '</div>';
   }
+  var ORD_CLI = { activo: 0, espera: 1, estacional: 2, pausa: 3, baja: 4 }, GRUPO_CLI = { 0: 'Activos', 1: 'En espera', 2: 'Estacionales', 3: 'En pausa', 4: 'Baja' };
   function filtro(t) { S.filtro = t; var el = document.activeElement, pos = el && el.selectionStart; pintarClientes(); var i = document.querySelector('.buscar input'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (e) {} } }
   function pintarCliente() {
     var cid = S.cli, c = I.C[cid]; if (!c) { ir('clientes'); return; }
@@ -3385,7 +3455,7 @@ var App = (function () {
     modal('<h3>Datos de ' + esc(c.nombre) + '</h3><div class="rejilla">' +
       '<div class="campo"><label>Sexo</label><select id="e-sexo">' + opts(L.sexo || ['mujer', 'hombre'], c.sexo, '—') + '</select></div><div class="campo"><label>Fecha de nacimiento</label><input type="date" id="e-nac" value="' + esc(c.nacimiento) + '"></div>' +
       '<div class="campo"><label>Teléfono</label><input type="tel" id="e-tel" value="' + esc(c.telefono) + '"></div><div class="campo"><label>Email</label><input type="email" id="e-email" value="' + esc(c.email) + '"></div>' +
-      '<div class="campo"><label>Sesiones por semana</label><input type="text" inputmode="numeric" id="e-ses" value="' + esc(c.sesionesSemana) + '"></div><div class="campo"><label>Estado</label><select id="e-estado">' + opts(['activo', 'estacional', 'pausa', 'baja'], c.estado) + '</select></div>' +
+      '<div class="campo"><label>Sesiones por semana</label><input type="text" inputmode="numeric" id="e-ses" value="' + esc(c.sesionesSemana) + '"></div><div class="campo"><label>Estado</label><select id="e-estado">' + opts(['activo', 'espera', 'estacional', 'pausa', 'baja'], c.estado) + '</select></div>' +
       '<div class="campo"><label>Pareja</label><select id="e-pareja">' + opts(otros, c.pareja, 'Entrena solo') + '</select></div><div class="campo"><label>Horario habitual</label><input type="text" id="e-hor" value="' + esc(c.horario) + '"></div></div>' +
       '<div class="campo"><label>Objetivos</label><textarea id="e-obj">' + esc(c.objetivos) + '</textarea></div>' +
       '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" onclick="App.guardarCliente(\'' + cid + '\')">Guardar</button></div>');
@@ -3408,10 +3478,23 @@ var App = (function () {
       '<div class="campo"><label>Pareja (si entrena con alguien)</label><select id="a-pareja">' + opts(otros, '', 'Entrena solo') + '</select></div><div class="campo"><label>Cómo lo escribes en tu horario</label><input type="text" id="a-etq" placeholder="Para que salga en Hoy"></div>' +
       '<div class="campo"><label>Días, hora y duración</label><input type="text" id="a-hor" placeholder="L y X 10:00, 60 min"></div><div class="campo"><label>Consentimiento firmado el</label><input type="date" id="a-cons"></div></div>' +
       '<div class="campo"><label>Objetivos</label><textarea id="a-obj"></textarea></div><div class="campo"><label>Condiciones que cuenta (una por línea; entran «por confirmar»)</label><textarea id="a-cond" placeholder="Rodilla derecha operada (2024)&#10;Tensión alta con medicación"></textarea></div>' +
-      htmlAltaV4() + htmlAltaCarena() +
+      (S.altaInv ? '' : htmlAltaEspera()) + htmlAltaV4() + htmlAltaCarena() +
       '<div class="nota n">Crea el código siguiente, su carpeta en «1 Clientes/Activos» y sus condiciones por confirmar. Con «también en v4»: su ficha, su fila en PERFILES y en el PANEL, y en Carena su techo de RPE, límites y contraindicaciones; la sincronización enlaza la ficha a este código (no lo duplica). Su primer mes lo generas en v4, como siempre. Con el consentimiento firmado, sube la foto desde su ficha (Documento).</div>' +
       '<div id="a-estado"></div><div class="pie-modal"><button class="btn pri" id="a-ok" onclick="App.guardarAlta()">' + ico('alta') + (S.altaInv ? 'Activar el alta' : 'Dar de alta') + '</button></div></div>';
     if (S.altaInv) prepararRevision();
+  }
+  function htmlAltaEspera() {
+    var libres = (CT() && CT().cuentas || []).filter(function (c) { return !c.clientes.length; });
+    return '<div class="v4tit">Cuándo empieza</div><div class="opciones" id="a-cuando"><button class="op on" onclick="App.altaCuando(0)">Ya</button><button class="op" onclick="App.altaCuando(1)">Lista de espera</button></div>' +
+      '<div id="a-esp" hidden><div class="campo" style="margin-top:8px"><label for="a-espera">Empieza el</label><input type="date" id="a-espera" min="' + sumar(hoyIso(), 1) + '"></div>' +
+      '<div class="sub">Queda «en espera»: no se le planifica nada. Desde 7 días antes, Hoy te avisa de lo que le falta; el día que empiece la pasas tú a activo.</div></div>' +
+      (libres.length ? '<div class="campo" style="margin-top:10px"><label for="a-cta">Su cuenta</label><select id="a-cta">' + opts(libres.map(function (c) { return [c.id, c.nombre + ' (' + c.id + ', sin clientes)']; }), '', 'Ninguna todavía (la creas en Cuentas)') + '</select>' +
+        '<div class="sub" style="margin-top:4px">Si ya le apuntaste una cuenta sin cliente, elígela: se enlaza y toma su código (CTA-C…).</div></div>' : '');
+  }
+  function altaCuando(k) {
+    [].forEach.call(document.querySelectorAll('#a-cuando .op'), function (b, i) { b.classList.toggle('on', i === k); });
+    $('a-esp').hidden = !k;
+    if (k && $('a-v4') && $('a-v4').checked) { $('a-v4').checked = false; altaV4(false); toast('Sin ficha de v4 por ahora: su PANEL la daría por activa'); }
   }
   function htmlAltaV4() {
     var voc = S.snap.v4vocab || [], cats = {};
@@ -3453,6 +3536,8 @@ var App = (function () {
               etiqueta: val('a-etq'), horario: val('a-hor'), consentimiento: val('a-cons'), objetivos: val('a-obj'), condiciones: val('a-cond').split('\n'),
               carena: [].map.call(document.querySelectorAll('input[name=a-cet]:checked'), function (x) { return x.value; }) };
     if (d.nombre.split(/\s+/).length < 2) { toast('Escribe nombre y apellido'); return; }
+    if ($('a-esp') && !$('a-esp').hidden) { d.espera = val('a-espera'); if (!d.espera || d.espera <= hoyIso()) { toast('Pon el día que empieza (a partir de mañana)'); return; } }
+    if ($('a-cta') && val('a-cta')) d.cuenta = val('a-cta');
     if ($('a-v4') && $('a-v4').checked) {
       var contras = $('a-ninguna').checked ? ['ninguna'] : [].map.call(document.querySelectorAll('input[name=a-contra]:checked'), function (x) { return x.value; });
       d.v4 = { modalidad: val('a-mod'), nivel: val('a-niv'), maxRpe: val('a-rpe'), pia: val('a-pia'), muneca: val('a-mun'), axial: val('a-axi'), cardio: val('a-car'), inicio: val('a-ini'), contras: contras };
@@ -3477,7 +3562,8 @@ var App = (function () {
         if (r.vinculo && r.vinculo.error) setTimeout(function () { modal('<h3>Alta hecha: ' + esc(r.id) + '</h3><div class="nota r">No se pudieron pasar sus documentos y cuestionarios: ' + esc(r.vinculo.error) + '</div><div class="pie-modal"><button class="btn pri" onclick="App.vincularAlta(\'' + deInv.id + '\',\'' + r.id + '\')">Volver a intentarlo</button></div>'); }, 400); }
       ir('cliente', r.id);
       if (r.v4 && r.v4.error) modal('<h3>Alta hecha en Carena: ' + esc(r.id) + '</h3><div class="nota r">No se pudo completar en v4: ' + esc(r.v4.error) + '</div><div class="pie-modal"><button class="btn pri" onclick="App.cerrarModal()">Entendido</button></div>');
-      else toast('Alta hecha: ' + r.id + (r.v4 ? ' · también en v4 (ficha y PANEL)' : ''));
+      else if (r.cuenta && r.cuenta.error) modal('<h3>Alta hecha: ' + esc(r.id) + '</h3><div class="nota r">No se pudo enlazar su cuenta: ' + esc(r.cuenta.error) + '</div><div class="pie-modal"><button class="btn pri" onclick="App.cerrarModal()">Entendido</button></div>');
+      else toast('Alta hecha: ' + r.id + (d.espera ? ' · en espera hasta el ' + fechaMedia(d.espera) : '') + (r.cuenta ? ' · cuenta ' + r.cuenta.id : '') + (r.v4 ? ' · también en v4 (ficha y PANEL)' : ''));
     }).withFailureHandler(function (e) { $('a-ok').disabled = false; $('a-estado').innerHTML = '<div class="nota r">' + esc(e && e.message || e) + '</div>'; })[deInv ? 'apiActivarAlta' : 'apiAlta'](d);
   }
 
@@ -3964,7 +4050,7 @@ var App = (function () {
   }
   document.addEventListener('DOMContentLoaded', arrancar);
 
-  return { ctaMes: ctaMes, ctaAbrir: ctaAbrir, ctaFormaCobro: ctaFormaCobro, ctaGuardarMes: ctaGuardarMes, ctaCobrar: ctaCobrar, ctaAnularCobro: ctaAnularCobro, ctaAnularCobroYa: ctaAnularCobroYa,
+  return { ctaDatosFac: ctaDatosFac, ctaGuardarDatosFac: ctaGuardarDatosFac, pasarActivo: pasarActivo, pasarActivoYa: pasarActivoYa, altaCuando: altaCuando, ctaMes: ctaMes, ctaAbrir: ctaAbrir, ctaFormaCobro: ctaFormaCobro, ctaGuardarMes: ctaGuardarMes, ctaCobrar: ctaCobrar, ctaAnularCobro: ctaAnularCobro, ctaAnularCobroYa: ctaAnularCobroYa,
            ctaEditar: ctaEditar, ctaGuardarCuenta: ctaGuardarCuenta, ctaAFacturar: ctaAFacturar, ctaGuardarAF: ctaGuardarAF, ctaGasto: ctaGasto, ctaGuardarGasto: ctaGuardarGasto, ctaFactura: ctaFactura, ctaPlegar: ctaPlegar, hoyDetalle: hoyDetalle,
            facNueva: facNueva, facCalc: facCalc, facForma: facForma, facRevisar: facRevisar, facEmitir: facEmitir, facRectificar: facRectificar, facRectYa: facRectYa, facLibro: facLibro,
            horSemana: horSemana, horElegirDia: horElegirDia, horEditar: horEditar, heTipo: heTipo, heCli: heCli, heBuscar: heBuscar, heDur: heDur, horGuardar: horGuardar, horAlcance: horAlcance, horCancelar: horCancelar, horDuplicar: horDuplicar, horDuplicarA: horDuplicarA, horQuitar: horQuitar, horQuitarYa: horQuitarYa, horDeshacer: horDeshacer, horDiferencias: horDiferencias, horFuente: horFuente, horFuenteYa: horFuenteYa, ctaAnularGasto: ctaAnularGasto, ctaTraerFijos: ctaTraerFijos,

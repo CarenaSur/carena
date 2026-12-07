@@ -518,7 +518,7 @@ var App = (function () {
   var I = {};
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var VERSION = '0.18.0', T0 = Date.now();
+  var VERSION = '0.19.0', T0 = Date.now();
 
   // ---------- Utilidades ----------
   var memoria = {};
@@ -702,6 +702,7 @@ var App = (function () {
     if (o.tipo === 'manana') return 'Pregunta de la mañana · ' + nombreCorto(d.cliente);
     if (o.tipo === 'valoracion') return 'Valoración · ' + nombreCli(d.cliente);
     if (o.tipo === 'catalogo') return 'Catálogo' + (d.accion === 'nuevo' ? ' · ejercicio nuevo' : '');
+    if (o.tipo === 'borrarEspera') return 'No empieza: borrar ' + d.cliente;
     if (o.tipo === 'cliente') return 'Datos de ' + nombreCli(d.cliente);
     if (o.tipo === 'visita') return (d.resultado ? 'No se hizo · ' : 'Visita deshecha · ') + (d.ids || []).map(function (id) { var a = (S.snap.agenda || []).filter(function (x) { return x.id === id; })[0]; return a ? nombreCorto(a.cliente) : id; }).join(', ');
     if (o.tipo === 'encargo') return (d.enfoque || d.formato ? 'Encargo · ' : 'Encargo quitado · ') + nombreCorto(d.cliente) + ' · ' + fechaCorta(d.fecha);
@@ -821,6 +822,19 @@ var App = (function () {
       else if (d.accion === 'combinado') { if (!s.ejercicios.some(function (e) { return e.id === 'local-' + op.id; })) { var c0 = s.ejercicios.filter(function (e) { return e.id === d.componentes[0]; })[0] || {}; s.ejercicios.push({ id: 'local-' + op.id, nombre: d.nombre, patron: c0.patron || '', tipo: c0.tipo || '', material: '', estado: 'borrador', usos: 0, local: true, componentes: d.componentes.slice() }); } }
       else (d.items || []).forEach(function (it) { var e = s.ejercicios.filter(function (x) { return x.id === it.ID; })[0]; if (!e) return; Object.keys(it.campos).forEach(function (col) { if (MAPA.Ejercicios[col]) e[MAPA.Ejercicios[col]] = it.campos[col]; }); });
     }
+    else if (op.tipo === 'borrarEspera') {             // se ve ya; el servidor borra lo suyo
+      var bc = d.cliente, lb = function (l) { return l.filter(function (y) { return y !== bc; }); };
+      s.clientes = s.clientes.filter(function (x) { return x.id !== bc; }); s.clientes.forEach(function (x) { if (x.pareja === bc) x.pareja = ''; });
+      var xc = s.cuentas; if (xc && !xc.error) {
+        var fu = s.facturas, fuera = [];
+        xc.cuentas.forEach(function (k) { if (k.clientes.indexOf(bc) < 0) return; k.clientes = lb(k.clientes);
+          if (!k.clientes.length && !xc.cobros.some(function (r) { return r.cuenta === k.id; }) && !(fu && fu.facturas.some(function (r) { return r.cuenta === k.id; }))) fuera.push(k.id); });
+        xc.cuentas = xc.cuentas.filter(function (k) { return fuera.indexOf(k.id) < 0; }); xc.meses = xc.meses.filter(function (m) { return fuera.indexOf(m.cuenta) < 0; });
+        if (xc.clientes) xc.clientes = xc.clientes.filter(function (k) { return k.id !== bc; });
+        if (fu && fu.fiscales) fu.fiscales = fu.fiscales.filter(function (r) { return fuera.indexOf(r.cuenta) < 0; });
+      }
+      var hb = s.horario; if (hb && !hb.error) { hb.bloques = hb.bloques.filter(function (b) { return !(b.clientes.length === 1 && b.clientes[0] === bc); }); hb.bloques.forEach(function (b) { b.clientes = lb(b.clientes); }); }
+    }
     else if (op.tipo === 'cliente') {
       var c = s.clientes.filter(function (x) { return x.id === d.cliente; })[0]; if (!c) return;
       if ('Pareja' in d.campos) { s.clientes.forEach(function (x) { if (x.id !== c.id && x.pareja === c.id) x.pareja = ''; if (x.id === d.campos['Pareja']) x.pareja = c.id; }); }
@@ -828,7 +842,8 @@ var App = (function () {
     }
     // Lo hecho directamente en el servidor (alta y documentos): no va por la cola, pero se reaplica igual hasta que el resumen lo traiga
     else if (op.tipo === 'alta') {
-      if (!s.clientes.some(function (x) { return x.id === d.cliente.id; })) s.clientes.push(d.cliente);
+      var yaC = s.clientes.filter(function (x) { return x.id === d.cliente.id; })[0];    // al completar el alta de alguien en espera, se rellena el mismo
+      if (yaC) Object.assign(yaC, d.cliente); else s.clientes.push(d.cliente);
       if (d.cliente.pareja) s.clientes.forEach(function (x) { if (x.id === d.cliente.pareja) x.pareja = d.cliente.id; });
       (d.condiciones || []).forEach(function (x) { if (!s.condiciones.some(function (y) { return y.id === x.id; })) s.condiciones.push(x); });
       (d.limites || []).forEach(function (x) { if (!s.limites.some(function (y) { return y.id === x.id; })) s.limites.push(x); });
@@ -1190,14 +1205,26 @@ var App = (function () {
   function FC() { return S.snap && S.snap.facturas; }
   function ctaFiscal(id) { var f = FC(); return f && f.fiscales ? f.fiscales.filter(function (x) { return x.cuenta === id; })[0] || null : null; }
   /** Los datos de a nombre de quién va la factura, sin emitir ninguna: los de quien paga, que puede no ser tu cliente. */
-  function ctaDatosFac(id) {
+  /** En la ficha del cliente: a nombre de quién van sus facturas (los datos son de su cuenta: en pareja, compartidos). */
+  function htmlFacCliente(cid) {
+    if (!FC() || !CT()) return '';
+    var l = ctaTodas().filter(function (k) { return k.clientes.indexOf(cid) >= 0; });
+    if (!l.length) return '';
+    return '<div class="card"><div class="nombre" style="display:flex;gap:8px;align-items:center">' + ico('doc') + 'Datos de facturación</div>' + l.map(function (k) {
+      var fi = ctaFiscal(k.id), otros = k.clientes.filter(function (y) { return y !== cid; });
+      return '<div class="preg"><div><b>' + (fi && fi['Nombre o razón social'] ? esc(fi['Nombre o razón social']) : 'Sin datos todavía') + '</b>' + (fi && fi['NIF'] ? ' <span class="sub">· NIF ' + esc(fi['NIF']) + '</span>' : '') +
+        '<div class="sub">' + (fi ? esc([fi['Dirección'], fi['Código postal'], fi['Población']].filter(Boolean).join(', ')) + (fi['Dirección'] ? ' · ' : '') : '') + 'Cuenta ' + esc(k.id) + (otros.length ? ' · compartida con ' + esc(otros.map(ctaNombre).join(' y ')) : '') + '</div></div>' +
+        '<div class="acciones" style="margin:0"><button class="btn mini" onclick="App.ctaDatosFac(\'' + k.id + '\',\'' + cid + '\')">' + ico('lapiz') + (fi ? 'Editar' : 'Rellenar') + '</button></div></div>';
+    }).join('') + '<div class="sub" style="margin-top:6px">A nombre de quien paga: puede no ser tu cliente. Salen ya puestos al hacer la factura.</div></div>';
+  }
+  function ctaDatosFac(id, cli) {
     var c = ctaCuenta(id), fi = ctaFiscal(id) || {}, nom = c && c.clientes.length === 1 && !fi.id ? ctaNombre(c.clientes[0]) : '';
     if (!c) return;
-    S.ctaFi = { cuenta: id, id: fi.id || uid('DF') };
+    S.ctaFi = { cuenta: id, id: fi.id || uid('DF'), cli: cli || '' };
     modal('<h3>Datos de facturación · ' + esc(c.nombre) + '</h3><div class="sub">A nombre de quien paga: puede no ser tu cliente (un familiar, una empresa). Salen ya puestos al hacer la factura.</div>' + FISCAL_C.map(function (k) {
         var v = fi[k[0]] || (k[0] === 'Nombre o razón social' ? nom : '');
         return '<div class="campo"><label>' + esc(k[1]) + '</label><input type="text" data-cf="' + esc(k[0]) + '" value="' + esc(v) + '"' + (k[0] === 'Email' ? ' inputmode="email"' : k[0] === 'Código postal' ? ' inputmode="numeric"' : '') + '></div>';
-      }).join('') + '<div class="pie-modal"><button class="btn" onclick="App.ctaAbrir(\'' + id + '\')">Cancelar</button><button class="btn pri" onclick="App.ctaGuardarDatosFac()">Guardar</button></div>');
+      }).join('') + '<div class="pie-modal"><button class="btn" onclick="' + (cli ? 'App.cerrarModal()' : 'App.ctaAbrir(\'' + id + '\')') + '">Cancelar</button><button class="btn pri" onclick="App.ctaGuardarDatosFac()">Guardar</button></div>');
   }
   function ctaGuardarDatosFac() {
     var F = S.ctaFi, c = ctaCuenta(F.cuenta), campos = {};
@@ -1205,7 +1232,8 @@ var App = (function () {
     if (!campos['Nombre o razón social']) { toast('Pon el nombre o la razón social'); return; }
     if (c) ctaAsegurar(c);
     hacer('cuentas', { accion: 'fiscal', id: F.id, cuenta: F.cuenta, campos: campos });
-    toast('Datos de facturación guardados' + (enLinea() ? '' : ' · se suben en cuanto haya red')); ctaAbrir(F.cuenta);
+    toast('Datos de facturación guardados' + (enLinea() ? '' : ' · se suben en cuanto haya red'));
+    if (F.cli) { cerrarModal(); pintar(); } else ctaAbrir(F.cuenta);
   }
   function facDeCuenta(cid, m) { var f = FC(); return f ? f.facturas.filter(function (x) { return x.cuenta === cid && (!m || x.mes === m); }) : []; }
   function facturadoMes(m) { var f = FC(); return f ? suma(f.facturas.filter(function (x) { return x.mes === m; }), function (x) { return x.total; }) : 0; }
@@ -2279,21 +2307,35 @@ var App = (function () {
     var l = S.snap.clientes.filter(function (c) { return c.estado === 'espera' && c.alta && dias(hoy, c.alta) <= 7; }).sort(function (a, b) { return a.alta < b.alta ? -1 : 1; });
     if (!l.length) return '';
     return '<div class="card"><div class="nombre" style="display:flex;gap:8px;align-items:center">' + ico('alta') + 'Lista de espera</div>' + l.map(function (c) {
-      var n = dias(hoy, c.alta), falta = [];
-      if (!c.consentimiento) falta.push('consentimiento');
-      if (!((S.snap.valoraciones || {})[c.id] || {}).ultima) falta.push('valoración inicial');
-      return '<div class="preg"><div><b>' + esc(c.nombre) + '</b> <span class="sub">' + esc(c.id) + '</span><div class="sub">' + (n > 0 ? 'Empieza ' + (n === 1 ? 'mañana' : 'en ' + n + ' días') : n === 0 ? 'Empieza hoy' : 'Tenía que empezar el ' + esc(fechaMedia(c.alta))) + ' (' + esc(fechaMedia(c.alta)) + ')' +
-        (falta.length ? ' · falta ' + esc(falta.join(' y ')) : ' · lo tiene todo') + '</div></div><div class="acciones" style="margin:0"><button class="btn mini' + (n <= 0 ? ' pri' : '') + '" onclick="App.pasarActivo(\'' + c.id + '\')">Pasar a activo</button></div></div>';
+      var n = dias(hoy, c.alta);
+      return '<div class="preg"><div><b>' + esc(c.nombre) + '</b> <span class="sub">' + esc(c.id) + '</span><div class="sub">' + (n > 0 ? 'Empieza ' + (n === 1 ? 'mañana' : 'en ' + n + ' días') : n === 0 ? 'Empieza hoy' : 'Tenía que empezar el ' + esc(fechaMedia(c.alta))) +
+        ' (' + esc(fechaMedia(c.alta)) + ') · completa su alta el día que la veas</div></div><div class="acciones" style="margin:0"><button class="btn mini' + (n <= 0 ? ' pri' : '') + '" onclick="App.completarAlta(\'' + c.id + '\')">Completar alta</button>' +
+        '<button class="btn mini sec" onclick="App.noEmpieza(\'' + c.id + '\')">No empieza</button></div></div>';
     }).join('') + '</div>';
   }
-  function pasarActivo(cid) {
-    var c = I.C[cid]; if (!c) return;
-    var falta = []; if (!c.consentimiento) falta.push('el consentimiento'); if (!((S.snap.valoraciones || {})[cid] || {}).ultima) falta.push('la valoración inicial');
-    modal('<h3>Pasar a activo · ' + esc(c.nombre) + '</h3><div class="sub">Su fecha de alta pasa a ser hoy (' + esc(fechaMedia(hoyIso())) + ') y entra en tus listas de activos.</div>' +
-      (falta.length ? '<div class="nota a">Le falta ' + esc(falta.join(' y ')) + '. Hazlo antes de la primera sesión.</div>' : '') +
-      '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" onclick="App.pasarActivoYa(\'' + cid + '\')">Pasar a activo</button></div>');
+  /** En su ficha: está en lista de espera. */
+  function htmlEsperaCliente(c) {
+    if (c.estado !== 'espera') return '';
+    return '<div class="card"><div class="nombre" style="display:flex;gap:8px;align-items:center">' + ico('alta') + 'En lista de espera</div><div class="sub">Empieza el ' + esc(fechaMedia(c.alta)) + '. Es solo una reserva: el día que la veas, completa su alta (datos, salud, consentimiento y, si quieres, v4).</div>' +
+      '<div class="acciones"><button class="btn mini pri" onclick="App.completarAlta(\'' + c.id + '\')">Completar alta</button><button class="btn mini sec" onclick="App.noEmpieza(\'' + c.id + '\')">No empieza</button></div></div>';
   }
-  function pasarActivoYa(cid) { hacer('cliente', { cliente: cid, campos: { 'Estado': 'activo', 'Fecha de alta': hoyIso() }, motivo: 'Sale de la lista de espera' }); cerrarModal(); pintar(); toast('Ya está en activos'); }
+  function completarAlta(cid) { S.altaInv = null; S.altaDec = {}; S.altaComp = cid; cerrarModal(); ir('alta'); }
+  /** Al final no empieza: se borra todo lo suyo (lo hace el servidor; aquí se enseña antes qué). */
+  function noEmpieza(cid) {
+    var c = I.C[cid]; if (!c) return;
+    var x = CT(), f = FC(), l = ['Su ficha en Clientes (' + cid + ')'];
+    if (c.carpeta) l.push('Su carpeta de Drive: a la papelera (Google la vacía a los 30 días; hasta entonces se puede recuperar)');
+    (x ? x.cuentas : []).filter(function (k) { return k.clientes.indexOf(cid) >= 0; }).forEach(function (k) {
+      var otros = k.clientes.filter(function (y) { return y !== cid; }), conCob = x.cobros.some(function (r) { return r.cuenta === k.id; }), conFac = !!(f && f.facturas.some(function (r) { return r.cuenta === k.id; }));
+      l.push(otros.length ? 'Se le quita de la cuenta ' + k.id : conCob || conFac ? 'La cuenta ' + k.id + ' se queda (tiene ' + (conFac ? 'facturas' : 'cobros') + '): solo se le quita' : 'Su cuenta ' + k.id + ', con sus meses y sus datos de facturación');
+    });
+    var h = HR(), nb = h ? h.bloques.filter(function (b) { return b.clientes.indexOf(cid) >= 0; }).length : 0;
+    if (nb) l.push(nb + (nb === 1 ? ' bloque' : ' bloques') + ' del horario de Carena');
+    modal('<h3>No empieza · ' + esc(c.nombre) + '</h3><div class="sub">Se borra todo lo suyo en Carena:</div><ul class="sub" style="margin:8px 0 0 18px">' + l.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+      '<div class="nota a">No se puede deshacer. En el Diario queda solo el código, sin su nombre ni sus datos. Tu hoja «Horarios y Cuentas» no se toca.</div>' +
+      '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn peligro" onclick="App.noEmpiezaYa(\'' + cid + '\')">Borrar todo</button></div>');
+  }
+  function noEmpiezaYa(cid) { hacer('borrarEspera', { cliente: cid }); cerrarModal(); ir('clientes'); toast('Borrado' + (enLinea() ? '' : ' · se completa en cuanto haya red')); }
   /** Hoy, en corto: qué toca a cada cliente. Con Carena, la propuesta (se abre al tocarla); si no, el día de v4. */
   function tocaHoy(cid, ses, dia, lista) {
     if (esOnline(cid)) return '<div class="toca sub">Online · sin plan a domicilio</div>';
@@ -3050,6 +3092,7 @@ var App = (function () {
       (c.ficha ? '<a class="btn mini" href="' + esc(c.ficha) + '" target="_blank">Ficha v4</a>' : '') + (c.carpeta ? '<a class="btn mini" href="' + esc(c.carpeta) + '" target="_blank">Carpeta</a>' : '') + '</div></div>';
     h += '<div class="card"><div class="nombre" style="display:flex;gap:8px;align-items:center">' + ico('escudo') + 'Seguridad</div><div class="kpi"><div>Techo de RPE<b>' + (t !== null ? fmtNum(t) : '—') + '</b></div><div>Condiciones confirmadas<b>' + (I.cond[cid] || []).filter(function (x) { return x.estado === 'confirmada'; }).length + '</b></div>' +
       '<div>Por revisar<b class="' + (cuenta(/^revisar$/) ? 'amb-txt' : '') + '">' + cuenta(/^revisar$/) + '</b></div><div>En prueba<b>' + cuenta(/^en prueba$/) + '</b></div><div>Descartados<b>' + cuenta(/^descartado/) + '</b></div></div>' + chipsCliente(cid, null) + '</div>';
+    h += htmlEsperaCliente(c) + htmlFacCliente(cid);
     h += htmlPlanCliente(cid);
     h += '<div id="graf"></div><h2>' + ico('reloj') + 'Últimas sesiones</h2><div id="ult"><div class="vacio">Cargando…</div></div>';
     h += htmlValoracionesCliente(cid) + htmlDocumentosCliente(cid);
@@ -3469,7 +3512,7 @@ var App = (function () {
 
   // ---------- Alta (con conexión) ----------
   function pintarAlta() {
-    $('titulo').textContent = S.altaInv ? 'Revisar alta a distancia' : 'Alta de cliente';
+    $('titulo').textContent = S.altaInv ? 'Revisar alta a distancia' : S.altaComp ? 'Completar alta' : 'Alta de cliente';
     var L = listas(), otros = clientesActivos().map(function (x) { return [x.id, x.nombre]; });
     $('main').innerHTML = '<div class="fila-dia"><button class="btn mini" onclick="App.ir(\'clientes\')">‹ Clientes</button><div class="dia">Cliente nuevo</div></div>' +
       '<div class="card"><div class="rejilla"><div class="campo"><label>Nombre y apellidos</label><input type="text" id="a-nombre" autocomplete="off"></div><div class="campo"><label>Teléfono</label><input type="tel" id="a-tel"></div>' +
@@ -3478,23 +3521,31 @@ var App = (function () {
       '<div class="campo"><label>Pareja (si entrena con alguien)</label><select id="a-pareja">' + opts(otros, '', 'Entrena solo') + '</select></div><div class="campo"><label>Cómo lo escribes en tu horario</label><input type="text" id="a-etq" placeholder="Para que salga en Hoy"></div>' +
       '<div class="campo"><label>Días, hora y duración</label><input type="text" id="a-hor" placeholder="L y X 10:00, 60 min"></div><div class="campo"><label>Consentimiento firmado el</label><input type="date" id="a-cons"></div></div>' +
       '<div class="campo"><label>Objetivos</label><textarea id="a-obj"></textarea></div><div class="campo"><label>Condiciones que cuenta (una por línea; entran «por confirmar»)</label><textarea id="a-cond" placeholder="Rodilla derecha operada (2024)&#10;Tensión alta con medicación"></textarea></div>' +
-      (S.altaInv ? '' : htmlAltaEspera()) + htmlAltaV4() + htmlAltaCarena() +
+      (S.altaInv || S.altaComp ? '' : htmlAltaEspera()) + '<div id="a-perfil">' + htmlAltaV4() + htmlAltaCarena() + '</div>' +
+      (S.altaComp ? '<div class="nota v">Completas el alta de ' + esc(S.altaComp) + ', que estaba en lista de espera: se rellena ese mismo código y pasa a activo con fecha de hoy. Su carpeta pasa a «Activos».</div>' : '') +
       '<div class="nota n">Crea el código siguiente, su carpeta en «1 Clientes/Activos» y sus condiciones por confirmar. Con «también en v4»: su ficha, su fila en PERFILES y en el PANEL, y en Carena su techo de RPE, límites y contraindicaciones; la sincronización enlaza la ficha a este código (no lo duplica). Su primer mes lo generas en v4, como siempre. Con el consentimiento firmado, sube la foto desde su ficha (Documento).</div>' +
-      '<div id="a-estado"></div><div class="pie-modal"><button class="btn pri" id="a-ok" onclick="App.guardarAlta()">' + ico('alta') + (S.altaInv ? 'Activar el alta' : 'Dar de alta') + '</button></div></div>';
+      '<div id="a-estado"></div><div class="pie-modal"><button class="btn pri" id="a-ok" onclick="App.guardarAlta()">' + ico('alta') + (S.altaInv ? 'Activar el alta' : S.altaComp ? 'Completar alta' : 'Dar de alta') + '</button></div></div>';
     if (S.altaInv) prepararRevision();
+    var ce = S.altaComp && I.C[S.altaComp];
+    if (ce) { $('a-nombre').value = ce.nombre || ''; $('a-tel').value = ce.telefono || ''; $('a-email').value = ce.email || ''; }
   }
   function htmlAltaEspera() {
     var libres = (CT() && CT().cuentas || []).filter(function (c) { return !c.clientes.length; });
     return '<div class="v4tit">Cuándo empieza</div><div class="opciones" id="a-cuando"><button class="op on" onclick="App.altaCuando(0)">Ya</button><button class="op" onclick="App.altaCuando(1)">Lista de espera</button></div>' +
       '<div id="a-esp" hidden><div class="campo" style="margin-top:8px"><label for="a-espera">Empieza el</label><input type="date" id="a-espera" min="' + sumar(hoyIso(), 1) + '"></div>' +
-      '<div class="sub">Queda «en espera»: no se le planifica nada. Desde 7 días antes, Hoy te avisa de lo que le falta; el día que empiece la pasas tú a activo.</div></div>' +
+      '<div class="campo"><label for="a-nota">Nota (opcional)</label><input type="text" id="a-nota" placeholder="Cómo te llegó, qué busca…"></div>' +
+      '<div class="sub">Es solo una reserva: nombre, teléfono y el día que empieza, sin datos de salud ni valoración. Desde 7 días antes, Hoy te lo recuerda; el día que la veas completas su alta.</div></div>' +
       (libres.length ? '<div class="campo" style="margin-top:10px"><label for="a-cta">Su cuenta</label><select id="a-cta">' + opts(libres.map(function (c) { return [c.id, c.nombre + ' (' + c.id + ', sin clientes)']; }), '', 'Ninguna todavía (la creas en Cuentas)') + '</select>' +
         '<div class="sub" style="margin-top:4px">Si ya le apuntaste una cuenta sin cliente, elígela: se enlaza y toma su código (CTA-C…).</div></div>' : '');
   }
   function altaCuando(k) {
     [].forEach.call(document.querySelectorAll('#a-cuando .op'), function (b, i) { b.classList.toggle('on', i === k); });
     $('a-esp').hidden = !k;
-    if (k && $('a-v4') && $('a-v4').checked) { $('a-v4').checked = false; altaV4(false); toast('Sin ficha de v4 por ahora: su PANEL la daría por activa'); }
+    ['a-nac', 'a-sexo', 'a-email', 'a-ses', 'a-pareja', 'a-etq', 'a-hor', 'a-cons', 'a-obj', 'a-cond'].forEach(function (id) { var e = $(id), p = e && e.closest('.campo'); if (p) p.hidden = !!k; });
+    if ($('a-perfil')) $('a-perfil').hidden = !!k;
+    var nn = document.querySelector('#main .card > .nota.n'); if (nn) nn.hidden = !!k;
+    if ($('a-v4')) { $('a-v4').checked = !k; altaV4(!k); }
+    $('a-ok').innerHTML = ico('alta') + (k ? 'Apuntar en lista de espera' : 'Dar de alta');
   }
   function htmlAltaV4() {
     var voc = S.snap.v4vocab || [], cats = {};
@@ -3536,8 +3587,12 @@ var App = (function () {
               etiqueta: val('a-etq'), horario: val('a-hor'), consentimiento: val('a-cons'), objetivos: val('a-obj'), condiciones: val('a-cond').split('\n'),
               carena: [].map.call(document.querySelectorAll('input[name=a-cet]:checked'), function (x) { return x.value; }) };
     if (d.nombre.split(/\s+/).length < 2) { toast('Escribe nombre y apellido'); return; }
-    if ($('a-esp') && !$('a-esp').hidden) { d.espera = val('a-espera'); if (!d.espera || d.espera <= hoyIso()) { toast('Pon el día que empieza (a partir de mañana)'); return; } }
+    if ($('a-esp') && !$('a-esp').hidden) {                     // lista de espera: solo la reserva
+      d = { nombre: d.nombre, telefono: d.telefono, espera: val('a-espera'), nota: val('a-nota') };
+      if (!d.espera || d.espera <= hoyIso()) { toast('Pon el día que empieza (a partir de mañana)'); return; }
+    }
     if ($('a-cta') && val('a-cta')) d.cuenta = val('a-cta');
+    if (S.altaComp) d.completar = S.altaComp;
     if ($('a-v4') && $('a-v4').checked) {
       var contras = $('a-ninguna').checked ? ['ninguna'] : [].map.call(document.querySelectorAll('input[name=a-contra]:checked'), function (x) { return x.value; });
       d.v4 = { modalidad: val('a-mod'), nivel: val('a-niv'), maxRpe: val('a-rpe'), pia: val('a-pia'), muneca: val('a-mun'), axial: val('a-axi'), cardio: val('a-car'), inicio: val('a-ini'), contras: contras };
@@ -3555,7 +3610,7 @@ var App = (function () {
       if (faltaR.length) { $('a-estado').innerHTML = '<div class="nota r">Para activar falta: ' + esc(faltaR.join('; ')) + '.</div>'; $('a-estado').scrollIntoView({ block: 'center' }); return; }
     }
     $('a-ok').disabled = true; $('a-estado').innerHTML = '<div class="nota n">' + ico('reloj') + (d.v4 ? ' Creando su código y su carpeta en Carena, y su ficha y su fila en el PANEL de v4…' : ' Creando su código y su carpeta en Carena…') + '</div>';
-    var deInv = S.altaInv;
+    var deInv = S.altaInv; S.altaComp = null;
     google.script.run.withSuccessHandler(function (r) {
       registrarLocal('alta', { cliente: r.cliente, condiciones: r.condiciones || [], documento: r.documento || null, limites: r.limites || [] });
       if (deInv) { S.altaInv = null; S.snap.altas = (S.snap.altas || []).map(function (x) { return x.id === deInv.id ? Object.assign({}, x, { estado: 'activada', cliente: r.id }) : x; });
@@ -3563,7 +3618,7 @@ var App = (function () {
       ir('cliente', r.id);
       if (r.v4 && r.v4.error) modal('<h3>Alta hecha en Carena: ' + esc(r.id) + '</h3><div class="nota r">No se pudo completar en v4: ' + esc(r.v4.error) + '</div><div class="pie-modal"><button class="btn pri" onclick="App.cerrarModal()">Entendido</button></div>');
       else if (r.cuenta && r.cuenta.error) modal('<h3>Alta hecha: ' + esc(r.id) + '</h3><div class="nota r">No se pudo enlazar su cuenta: ' + esc(r.cuenta.error) + '</div><div class="pie-modal"><button class="btn pri" onclick="App.cerrarModal()">Entendido</button></div>');
-      else toast('Alta hecha: ' + r.id + (d.espera ? ' · en espera hasta el ' + fechaMedia(d.espera) : '') + (r.cuenta ? ' · cuenta ' + r.cuenta.id : '') + (r.v4 ? ' · también en v4 (ficha y PANEL)' : ''));
+      else toast((d.completar ? 'Alta completa: ' : d.espera ? 'En lista de espera: ' : 'Alta hecha: ') + r.id + (d.espera ? ' · en espera hasta el ' + fechaMedia(d.espera) : '') + (r.cuenta ? ' · cuenta ' + r.cuenta.id : '') + (r.v4 ? ' · también en v4 (ficha y PANEL)' : ''));
     }).withFailureHandler(function (e) { $('a-ok').disabled = false; $('a-estado').innerHTML = '<div class="nota r">' + esc(e && e.message || e) + '</div>'; })[deInv ? 'apiActivarAlta' : 'apiAlta'](d);
   }
 
@@ -3586,7 +3641,7 @@ var App = (function () {
         return '<div class="preg"><div><b>' + esc(x.nombre) + '</b> <span class="chip ' + e[1] + '">' + esc(e[0]) + '</span><div class="sub">' + (x.tipo === 'firma' ? 'Firma de documentos' : 'Alta') + (det ? ' · ' + det : '') + '</div></div><div class="acciones" style="margin:0">' + bot + '</div></div>';
       }).join('') + '</div>';
   }
-  function nuevaAlta() { S.altaInv = null; S.altaDec = {}; ir('alta'); }
+  function nuevaAlta() { S.altaInv = null; S.altaDec = {}; S.altaComp = null; ir('alta'); }
   function invitar() {
     if (!enLinea()) { toast('Los enlaces necesitan conexión'); return; }
     modal('<h3>Alta a distancia</h3><div class="sub">El cliente rellena en su móvil sus datos, firma los documentos, su salud, su entrenamiento y los cuestionarios que le toquen. Te llega para revisar: no se activa sola.</div>' +
@@ -4050,7 +4105,7 @@ var App = (function () {
   }
   document.addEventListener('DOMContentLoaded', arrancar);
 
-  return { ctaDatosFac: ctaDatosFac, ctaGuardarDatosFac: ctaGuardarDatosFac, pasarActivo: pasarActivo, pasarActivoYa: pasarActivoYa, altaCuando: altaCuando, ctaMes: ctaMes, ctaAbrir: ctaAbrir, ctaFormaCobro: ctaFormaCobro, ctaGuardarMes: ctaGuardarMes, ctaCobrar: ctaCobrar, ctaAnularCobro: ctaAnularCobro, ctaAnularCobroYa: ctaAnularCobroYa,
+  return { ctaDatosFac: ctaDatosFac, ctaGuardarDatosFac: ctaGuardarDatosFac, completarAlta: completarAlta, noEmpieza: noEmpieza, noEmpiezaYa: noEmpiezaYa, altaCuando: altaCuando, ctaMes: ctaMes, ctaAbrir: ctaAbrir, ctaFormaCobro: ctaFormaCobro, ctaGuardarMes: ctaGuardarMes, ctaCobrar: ctaCobrar, ctaAnularCobro: ctaAnularCobro, ctaAnularCobroYa: ctaAnularCobroYa,
            ctaEditar: ctaEditar, ctaGuardarCuenta: ctaGuardarCuenta, ctaAFacturar: ctaAFacturar, ctaGuardarAF: ctaGuardarAF, ctaGasto: ctaGasto, ctaGuardarGasto: ctaGuardarGasto, ctaFactura: ctaFactura, ctaPlegar: ctaPlegar, hoyDetalle: hoyDetalle,
            facNueva: facNueva, facCalc: facCalc, facForma: facForma, facRevisar: facRevisar, facEmitir: facEmitir, facRectificar: facRectificar, facRectYa: facRectYa, facLibro: facLibro,
            horSemana: horSemana, horElegirDia: horElegirDia, horEditar: horEditar, heTipo: heTipo, heCli: heCli, heBuscar: heBuscar, heDur: heDur, horGuardar: horGuardar, horAlcance: horAlcance, horCancelar: horCancelar, horDuplicar: horDuplicar, horDuplicarA: horDuplicarA, horQuitar: horQuitar, horQuitarYa: horQuitarYa, horDeshacer: horDeshacer, horDiferencias: horDiferencias, horFuente: horFuente, horFuenteYa: horFuenteYa, ctaAnularGasto: ctaAnularGasto, ctaTraerFijos: ctaTraerFijos,

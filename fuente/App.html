@@ -118,10 +118,46 @@ textarea{min-height:70px;resize:vertical}
 .lista-ej label.item{padding:10px 12px;border-top:1px solid var(--piedra-cl);cursor:pointer}.lista-ej label.item:first-child{border-top:0}
 .cta-fila .nombre b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .cta-fila.prov{border-style:dashed}
-.hor-sem{display:grid;grid-template-columns:1fr;gap:10px}@media (min-width:900px){.hor-sem{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.hor-sem .card{padding:10px}}
-.hor-dia.hoy{border-color:var(--albero,#c9a45c);border-width:2px}.hor-cab{display:flex;align-items:center;gap:6px;margin-bottom:6px}.hor-cab .btn{margin-left:auto}
-.hor-blq{display:block;width:100%;text-align:left;padding:7px 9px;margin:4px 0;border-radius:10px;background:var(--piedra-cl);font-size:.9rem;line-height:1.3;color:inherit}.hor-blq .hora{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.hor-blq.txt{background:transparent;border:1px dashed var(--piedra);font-style:italic}.hor-blq.undia{box-shadow:inset 3px 0 0 var(--albero,#c9a45c)}.hor-blq.quitado{opacity:.6;text-decoration:line-through;background:transparent}.hor-blq.quitado .enlace,.hor-blq.quitado .sub{text-decoration:none}
+.hg-top{margin:2px 0 8px}.hg-nota{margin-bottom:10px}
+.hg-cab{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:4px 0 10px}.hg-nav{display:flex;gap:6px;align-items:center}
+.hg-titulo{font-family:"Cormorant Garamond",Georgia,serif;font-size:26px;font-weight:600;line-height:1.1}.hg-titulo .sub{font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:400}
+.hg-ayuda{flex-basis:100%;font-size:12.5px}
+.hg-tira{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0 0 10px}
+.hg-chip{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 5px;border-radius:12px;background:var(--blanco);border:1px solid var(--piedra-cl);color:var(--sec);font-size:11.5px;transition:background .2s,color .2s,transform .15s}
+.hg-chip b{font-size:17px;color:var(--grafito);font-weight:600}.hg-chip i{font-style:normal;height:10px;line-height:8px;letter-spacing:1px;color:var(--albero)}
+.hg-chip.hoy b{color:var(--albero)}.hg-chip.on{background:var(--grafito);border-color:var(--grafito);color:#d8d2c6}.hg-chip.on b,.hg-chip.on i{color:#F7F5F0}.hg-chip:active{transform:scale(.95)}
+.hg{display:grid;grid-template-columns:46px repeat(var(--cols),minmax(0,1fr));column-gap:6px;background:var(--blanco);border:1px solid var(--piedra);border-radius:16px;padding:10px 10px 12px 4px;box-shadow:var(--sombra);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hg-esq{grid-column:1}.hg-dcab{text-align:center;font-size:12.5px;color:var(--sec);padding:2px 0 8px;text-transform:capitalize}.hg-dcab b{color:var(--grafito);font-weight:600}
+.hg-dcab.hoy{color:var(--albero)}.hg-dcab.hoy b{color:var(--albero)}
+.hg-horas{position:relative;grid-column:1}.hg-h{position:absolute;right:6px;transform:translateY(-50%);font-size:11px;color:var(--sec);font-variant-numeric:tabular-nums}
+.hg-col{position:relative;border-radius:10px;cursor:copy;background-image:linear-gradient(to bottom,var(--piedra-cl) 1px,transparent 1px);background-color:#FBFAF7;transition:background-color .2s}
+.hg-col:hover{background-color:#F6F2EA}.hg-col.hoy{background-color:#FAF5EA;box-shadow:inset 0 0 0 1.5px rgba(205,168,102,.55)}
+.hg-ahora{position:absolute;left:-3px;right:0;height:2px;background:#C2410C;z-index:3;pointer-events:none}.hg-ahora::before{content:'';position:absolute;left:-3px;top:-4px;width:10px;height:10px;border-radius:50%;background:#C2410C}
+.hg-b{position:absolute;box-sizing:border-box;overflow:hidden;border-radius:9px;padding:5px 7px 8px;background:var(--fondo,#EFE9DD);color:var(--tinta,#3b3833);border-left:3px solid var(--tinta,#8a8278);cursor:grab;touch-action:pan-y;
+  box-shadow:0 1px 2px rgba(42,40,38,.07);animation:hg-in .35s cubic-bezier(.2,.8,.2,1) both;transition:top .18s ease,height .18s ease,box-shadow .18s,transform .18s;z-index:2}
+.hg-b:hover{box-shadow:0 4px 14px rgba(42,40,38,.14);z-index:4}.hg-b:focus-visible{outline:2px solid var(--albero-cl);outline-offset:1px}
+.hg-bh{font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hg-bn{font-size:13px;font-weight:600;line-height:1.2;margin-top:1px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.hg-b.corto{padding-top:2px;display:flex;gap:6px;align-items:baseline}.hg-b.corto .hg-bn{-webkit-line-clamp:1;margin:0}
+.hg-bw{font-size:11px;color:#a4231c;font-weight:600}.hg-b.dup{box-shadow:inset 0 0 0 1.5px #d9776f}
+.hg-b.txt{background:repeating-linear-gradient(135deg,#F7F4EE 0 8px,#F1ECE3 8px 16px);border-left-color:var(--piedra);color:var(--sec)}.hg-b.txt .hg-bn{font-weight:500;font-style:italic}
+.hg-b.undia{border-left-style:dashed}
+.hg-b.quitado{background:transparent;border:1px dashed var(--piedra);border-left-width:1px;color:var(--sec);opacity:.75;cursor:default;animation:none}
+.hg-b.vivo{cursor:grabbing;transform:scale(1.03);box-shadow:0 14px 30px rgba(42,40,38,.25);z-index:10;transition:transform .15s,box-shadow .15s;opacity:.96}
+.hg-tira-borde{position:absolute;left:0;right:0;bottom:0;height:9px;cursor:ns-resize}.hg-tira-borde::after{content:'';position:absolute;left:50%;bottom:3px;width:22px;height:3px;margin-left:-11px;border-radius:2px;background:currentColor;opacity:0;transition:opacity .15s}
+.hg-b:hover .hg-tira-borde::after,.hg-b.vivo .hg-tira-borde::after{opacity:.35}
+@keyframes hg-in{from{opacity:0;transform:translateY(6px) scale(.97)}}
+.hg-snack{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;display:flex;gap:14px;align-items:center;
+  background:var(--grafito);color:#F7F5F0;border-radius:14px;padding:11px 16px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px)}
+.hg-snack.dentro{opacity:1;transform:translate(-50%,0);pointer-events:auto}.hg-snack .enlace{color:var(--albero-cl);font-weight:600;white-space:nowrap}
+.hg-alc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}.hg-alc .btn{flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:12px 14px;min-height:64px}.hg-alc .btn span{font-size:12.5px;opacity:.8;font-weight:400}
+.hg-sel{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px;min-height:30px;align-items:center}
+.hg-pick{background:var(--grafito);color:#F7F5F0;border-radius:20px;padding:6px 12px;font-size:13.5px;animation:pop-op .2s}.hg-pick span{opacity:.6;margin-left:4px}
+.hg-res{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hg-opc{background:var(--piedra-cl);border-radius:20px;padding:7px 12px;font-size:13.5px;transition:background .15s}.hg-opc:hover{background:var(--piedra)}
+.hg-horas-sel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.hg-horas-sel select{width:auto;min-width:92px}.hg-dur{display:flex;gap:6px;flex-wrap:wrap}.hg-dur .op{padding:6px 10px;font-size:12.5px}
+.hg-acc{display:flex;gap:8px;margin-top:14px}.hg-dias{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:12px}
+@media (max-width:760px){.hg{grid-template-columns:42px minmax(0,1fr);padding-left:2px}.hg-titulo{font-size:22px}.hg-alc{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.hg-b,.hg-pick{animation:none}.hg-b,.hg-snack{transition:none}}
 details.cta-grupo>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}details.cta-grupo>summary::-webkit-details-marker{display:none}
 details.cta-grupo>summary::before{content:'›';display:inline-block;transition:transform .2s;font-size:1.2em}details.cta-grupo[open]>summary::before{transform:rotate(90deg)}
 .grupo-carga{margin-top:6px}
@@ -482,7 +518,7 @@ var App = (function () {
   var I = {};
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var VERSION = '0.16.0', T0 = Date.now();
+  var VERSION = '0.17.0', T0 = Date.now();
 
   // ---------- Utilidades ----------
   var memoria = {};
@@ -669,6 +705,8 @@ var App = (function () {
     if (o.tipo === 'cliente') return 'Datos de ' + nombreCli(d.cliente);
     if (o.tipo === 'visita') return (d.resultado ? 'No se hizo · ' : 'Visita deshecha · ') + (d.ids || []).map(function (id) { var a = (S.snap.agenda || []).filter(function (x) { return x.id === id; })[0]; return a ? nombreCorto(a.cliente) : id; }).join(', ');
     if (o.tipo === 'encargo') return (d.enfoque || d.formato ? 'Encargo · ' : 'Encargo quitado · ') + nombreCorto(d.cliente) + ' · ' + fechaCorta(d.fecha);
+    if (o.tipo === 'cuentas') return ({ cuenta: 'Cuenta', mes: 'Sesiones y precio', resumen: 'A facturar', cobro: d.anular ? 'Cobro anulado' : 'Cobro', gasto: d.anular ? 'Gasto anulado' : 'Gasto', fiscal: 'Datos de facturación' }[d.accion] || 'Cuentas') + ' · ' + (d.id && /^CTA-/.test(d.id) ? d.id : d.cuenta || d.mes || d.concepto || '') + (d.campos && d.campos['Nombre'] ? ' (' + d.campos['Nombre'] + ')' : '');
+    if (o.tipo === 'horario') return d.accion === 'fuente' ? 'Fuente de la agenda · ' + d.fuente : d.accion === 'bloque' ? 'Horario · semana tipo ' + d.id : 'Horario · ' + (d.anular ? 'deshacer un cambio' : (d.tipo || '') + ' el ' + fechaCorta(d.fecha || ''));
     if (o.tipo === 'consentimiento') return 'Documentos firmados · ' + (d.items || []).length + ' cliente' + ((d.items || []).length > 1 ? 's' : '');
     return o.tipo;
   }
@@ -881,10 +919,13 @@ var App = (function () {
     if (b.textContent !== t) { b.textContent = t; b.classList.remove('bote'); void b.offsetWidth; if (t) b.classList.add('bote'); }
   }
 
-  // ---------- Horario (01/12/2026): semana tipo + cambios de un día; Carena no interpreta el texto libre ----------
-  var DIAS_H = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  // ---------- Horario 0.2 (07/12/2026): rejilla por horas; tocar un hueco añade, arrastrar mueve, el borde de abajo cambia la duración ----------
+  var DIAS_H = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'], DIAS_C = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  var HG = { ini: 6 * 60 + 30, fin: 22 * 60 + 30, paso: 15, px: 1.05 };          // minutos y píxeles por minuto
+  var PALETA = [['#E9DFC9', '#6B5323'], ['#DCE6DA', '#2F5A39'], ['#DDE5EE', '#2B4F73'], ['#EEDCD6', '#7A3B2C'], ['#E6DDEC', '#55406E'], ['#DCEBE8', '#2C6460'], ['#EFE4CC', '#7A5A12'], ['#E7E5CF', '#55551F']];
   function HR() { return S.snap && S.snap.horario; }
   function diaSem(iso) { var p = iso.split('-').map(Number); return (new Date(p[0], p[1] - 1, p[2]).getDay() + 6) % 7; }
+  function aHora(m) { return dos(Math.floor(m / 60)) + ':' + dos(m % 60); }
   /** Bloques de un día: los de la semana tipo que valen ese día (sin los quitados ese día) más los añadidos. */
   function horDia(iso) {
     var h = HR(), d = diaSem(iso), quita = {}, mas = [], quitados = [];
@@ -896,87 +937,230 @@ var App = (function () {
     return { lista: lista, quitados: quitados };
   }
   function nombreBloque(x) { return x.clientes.length ? x.clientes.map(function (c) { return (I.C[c] || {}).nombre || c; }).join(' y ') : x.texto; }
+  function colorBloque(x) { if (!x.clientes.length) return null; var s = x.clientes.join(','), h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return PALETA[Math.abs(h) % PALETA.length]; }
+  /** Bloques que se pisan van en carriles, lado a lado. */
+  function carriles(lista) {
+    var grupos = [], g = null, finG = -1;
+    lista.forEach(function (b) { var i = aMin(b.inicio), f = aMin(b.fin); if (!g || i >= finG) { g = []; grupos.push(g); finG = f; } else finG = Math.max(finG, f); g.push(b); });
+    grupos.forEach(function (gr) {
+      var fines = [];
+      gr.forEach(function (b) { var i = aMin(b.inicio), k = 0; while (k < fines.length && fines[k] > i) k++; fines[k] = aMin(b.fin); b._c = k; });
+      gr.forEach(function (b) { b._n = fines.length; });
+    });
+  }
+  function rango() {
+    var h = HR(), ini = HG.ini, fin = HG.fin;
+    h.bloques.concat(h.cambios).forEach(function (b) { if (b.inicio) ini = Math.min(ini, Math.floor(aMin(b.inicio) / 30) * 30); if (b.fin) fin = Math.max(fin, Math.ceil(aMin(b.fin) / 30) * 30); });
+    return { ini: ini, fin: fin };
+  }
+  function horMovil() { return window.matchMedia && window.matchMedia('(max-width: 760px)').matches; }
   function pintarHorario() {
     $('titulo').textContent = 'Horario';
-    var h = HR(), out = ['<div style="margin:2px 0 10px"><button class="enlace" onclick="App.ir(\'hoy\')">‹ Hoy</button></div>'];
+    var h = HR(), out = ['<div class="hg-top"><button class="enlace" onclick="App.ir(\'hoy\')">‹ Hoy</button></div>'];
     if (!h) { $('main').innerHTML = out.join('') + '<div class="vacio">El horario aún no está en Carena.</div>'; return; }
     if (h.error) { $('main').innerHTML = out.join('') + '<div class="vacio">No se pudo leer el horario: ' + esc(h.error) + '</div>'; return; }
-    var lun = S.horSem || (S.horSem = lunesDe(hoyIso())), hoy = hoyIso(), dif = h.diferencias;
-    if (h.fuente === 'carena') out.push('<div class="nota v">La agenda de Hoy sale de este horario. Tu hoja «Horarios y Cuentas» ya no se lee ni se tacha. <button class="enlace" onclick="App.horFuente(\'hoja\')">Volver a la hoja</button></div>');
-    else out.push('<div class="nota n">Tu agenda sigue saliendo de «Horarios y Cuentas». ' + (dif && !dif.dias ? 'Tu hoja no tiene escritos los próximos días: no hay nada que comparar. ' : dif ? 'Comparando ' + dif.dias + (dif.dias === 1 ? ' día' : ' días') + ' que tu hoja ya tiene escritos: ' + dif.iguales + ' iguales, ' + dif.nSoloHoja + ' solo en tu hoja y ' + dif.nSoloCarena + ' solo aquí' +
-      ' <span class="sub">(' + esc(String(dif.cuando).slice(11)) + ')</span>. ' + (dif.nSoloHoja + dif.nSoloCarena ? '<button class="enlace" onclick="App.horDiferencias()">Ver diferencias</button> · ' : '') : 'La primera comparación sale en la próxima hora. ') +
+    var hoy = hoyIso(), lun = S.horSem || (S.horSem = lunesDe(hoy)), movil = horMovil(), dif = h.diferencias;
+    if (!S.horDiaSel || lunesDe(S.horDiaSel) !== lun) S.horDiaSel = lunesDe(hoy) === lun ? hoy : lun;
+    if (h.fuente === 'carena') out.push('<div class="nota v hg-nota">La agenda de Hoy sale de este horario; tu hoja «Horarios y Cuentas» ya no se lee ni se tacha. <button class="enlace" onclick="App.horFuente(\'hoja\')">Volver a la hoja</button></div>');
+    else out.push('<div class="nota n hg-nota">Tu agenda sigue saliendo de «Horarios y Cuentas». ' + (dif && !dif.dias ? 'Tu hoja no tiene escritos los próximos días: no hay nada que comparar. ' : dif ? 'En los ' + dif.dias + ' días que tu hoja tiene escritos: ' + dif.iguales + ' iguales, ' + dif.nSoloHoja + ' solo en tu hoja y ' + dif.nSoloCarena + ' solo aquí. ' + (dif.nSoloHoja + dif.nSoloCarena ? '<button class="enlace" onclick="App.horDiferencias()">Ver diferencias</button> · ' : '') : 'La primera comparación sale en la próxima hora. ') +
       '<button class="enlace" onclick="App.horFuente(\'carena\')">Sacar la agenda de aquí</button></div>');
-    out.push('<div class="hero"><div><div class="hero-sub" style="display:flex;gap:8px;align-items:center"><button class="btn mini" onclick="App.horSemana(-1)" aria-label="Semana anterior">‹</button><button class="btn mini" onclick="App.horSemana(1)" aria-label="Semana siguiente">›</button>' +
-      (lun !== lunesDe(hoy) ? '<button class="enlace" onclick="App.horSemana(0)">Esta semana</button>' : '') + '</div><h1>Semana del ' + esc(fechaCorta(lun)) + '</h1><div class="hero-res">al ' + esc(fechaCorta(sumar(lun, 6))) + '</div></div></div>');
-    out.push('<div class="hor-sem">');
-    for (var d = 0; d < 7; d++) {
-      var iso = sumar(lun, d), x = horDia(iso);
-      out.push('<div class="card hor-dia' + (iso === hoy ? ' hoy' : '') + '"><div class="hor-cab"><b>' + esc(DIAS_H[d].charAt(0).toUpperCase() + DIAS_H[d].slice(1)) + '</b> <span class="sub">' + esc(fechaCorta(iso)) + '</span>' +
-        '<button class="btn mini" onclick="App.horEditar(\'' + iso + '\',\'\')" aria-label="Añadir el ' + esc(DIAS_H[d]) + '">' + ico('mas') + '</button></div>');
-      if (!x.lista.length && !x.quitados.length) out.push('<div class="sub">Libre</div>');
-      x.lista.forEach(function (b) {
-        out.push('<button class="hor-blq' + (b.clientes.length ? '' : ' txt') + (b.unDia ? ' undia' : '') + '" onclick="App.horEditar(\'' + iso + '\',\'' + b.id + '\')"><span class="hora">' + esc(b.inicio) + '–' + esc(b.fin) + '</span> ' + esc(nombreBloque(b)) +
-          (b.unDia ? ' <span class="chip">solo este día</span>' : '') + '</button>');
-      });
-      x.quitados.forEach(function (q) {
-        out.push('<div class="hor-blq quitado"><span class="hora">' + esc(q.b.inicio) + '–' + esc(q.b.fin) + '</span> ' + esc(nombreBloque(q.b)) + ' <span class="sub">quitado este día</span> <button class="enlace" onclick="App.horDeshacer(\'' + q.c.id + '\')">Deshacer</button></div>');
-      });
-      out.push('</div>');
-    }
-    out.push('</div>');
+    out.push('<div class="hg-cab"><div class="hg-nav"><button class="btn mini" onclick="App.horSemana(-1)" aria-label="Semana anterior">‹</button><button class="btn mini" onclick="App.horSemana(1)" aria-label="Semana siguiente">›</button>' +
+      (lun !== lunesDe(hoy) ? '<button class="enlace" onclick="App.horSemana(0)">Hoy</button>' : '') + '</div><div class="hg-titulo">Semana del ' + esc(fechaCorta(lun)) + ' <span class="sub">al ' + esc(fechaCorta(sumar(lun, 6))) + '</span></div>' +
+      '<div class="sub hg-ayuda">' + (movil ? 'Toca un hueco para añadir · mantén pulsado un bloque para moverlo' : 'Haz clic en un hueco para añadir · arrastra para mover · estira el borde para cambiar la duración') + '</div></div>');
+    var dias = []; for (var d = 0; d < 7; d++) dias.push(sumar(lun, d));
+    if (movil) out.push('<div class="hg-tira">' + dias.map(function (iso, k) {
+      var n = horDia(iso).lista.length;
+      return '<button class="hg-chip' + (iso === S.horDiaSel ? ' on' : '') + (iso === hoy ? ' hoy' : '') + '" onclick="App.horElegirDia(\'' + iso + '\')"><span>' + DIAS_C[k] + '</span><b>' + Number(iso.slice(8)) + '</b><i>' + (n ? new Array(Math.min(n, 4) + 1).join('·') : '') + '</i></button>';
+    }).join('') + '</div>');
+    var ver = movil ? [S.horDiaSel] : dias, r = rango(), alto = (r.fin - r.ini) * HG.px, ahora = new Date(), mAhora = ahora.getHours() * 60 + ahora.getMinutes();
+    var horas = []; for (var m = Math.ceil(r.ini / 60) * 60; m < r.fin; m += 60) horas.push('<div class="hg-h" style="top:' + ((m - r.ini) * HG.px) + 'px">' + aHora(m) + '</div>');
+    out.push('<div class="hg" id="hg" style="--cols:' + ver.length + '" data-ini="' + r.ini + '">' + (movil ? '' : '<div class="hg-esq"></div>' + ver.map(function (iso, k) {
+      return '<div class="hg-dcab' + (iso === hoy ? ' hoy' : '') + '"><b>' + DIAS_H[diaSem(iso)].slice(0, 3) + '</b> ' + Number(iso.slice(8)) + '</div>';
+    }).join('')) + '<div class="hg-horas" style="height:' + alto + 'px">' + horas.join('') + '</div>' + ver.map(function (iso) {
+      var x = horDia(iso), lista = x.lista, fantas = x.quitados.map(function (q) { return { inicio: q.b.inicio, fin: q.b.fin, q: q }; });
+      carriles(lista.concat(fantas).sort(function (a, b) { return a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : 0; }));   // lo quitado ocupa su carril, no tapa
+      var cuenta = {}; lista.forEach(function (b) { b.clientes.forEach(function (c) { cuenta[c] = (cuenta[c] || 0) + 1; }); });
+      return '<div class="hg-col' + (iso === hoy ? ' hoy' : '') + '" data-iso="' + iso + '" style="height:' + alto + 'px;background-size:100% ' + (30 * HG.px) + 'px">' +
+        (iso === hoy && mAhora >= r.ini && mAhora <= r.fin ? '<div class="hg-ahora" style="top:' + ((mAhora - r.ini) * HG.px) + 'px"></div>' : '') +
+        lista.map(function (b, k) {
+          var i = aMin(b.inicio), f = aMin(b.fin), col = colorBloque(b), dup = b.clientes.some(function (c) { return cuenta[c] > 1; }), corto = (f - i) < 45;
+          return '<div class="hg-b' + (col ? '' : ' txt') + (b.unDia ? ' undia' : '') + (dup ? ' dup' : '') + (corto ? ' corto' : '') + '" data-id="' + b.id + '" data-iso="' + iso + '" tabindex="0" role="button" aria-label="' + esc(b.inicio + '–' + b.fin + ' ' + nombreBloque(b)) + '"' +
+            ' style="top:' + ((i - r.ini) * HG.px) + 'px;height:' + Math.max(18, (f - i) * HG.px - 2) + 'px;left:calc(' + (b._c * 100 / b._n) + '% + 2px);width:calc(' + (100 / b._n) + '% - 4px);animation-delay:' + Math.min(k * 25, 250) + 'ms' + (col ? ';--fondo:' + col[0] + ';--tinta:' + col[1] : '') + '">' +
+            '<div class="hg-bh">' + esc(b.inicio) + '–' + esc(b.fin) + (b.unDia ? ' · solo hoy' : '') + '</div><div class="hg-bn">' + esc(nombreBloque(b)) + '</div>' + (dup ? '<div class="hg-bw">dos veces este día</div>' : '') + '<div class="hg-tira-borde" data-borde="1"></div></div>';
+        }).join('') +
+        fantas.map(function (z) { var q = z.q, i = aMin(q.b.inicio), f = aMin(q.b.fin); return '<div class="hg-b quitado" style="top:' + ((i - r.ini) * HG.px) + 'px;height:' + Math.max(18, (f - i) * HG.px - 2) + 'px;left:calc(' + (z._c * 100 / z._n) + '% + 2px);width:calc(' + (100 / z._n) + '% - 4px)"><div class="hg-bh">' + esc(q.b.inicio) + ' · quitado este día</div><button class="enlace" onclick="event.stopPropagation();App.horDeshacer(\'' + q.c.id + '\')">Deshacer</button></div>'; }).join('') + '</div>';
+    }).join('') + '</div>');
     $('main').innerHTML = out.join('');
+    horEnganchar();
   }
-  function horSemana(n) { S.horSem = n === 0 ? lunesDe(hoyIso()) : sumar(S.horSem || lunesDe(hoyIso()), 7 * n); pintar(); animar(n > 0 ? 'an-dia-a' : 'an-dia-b'); }
-  var HORAS_H = (function () { var l = []; for (var m = 6 * 60; m <= 23 * 60; m += 15) l.push(dos(Math.floor(m / 60)) + ':' + dos(m % 60)); return l; })();
-  /** Añadir o cambiar un bloque. ref: '' (nuevo), HOR-… (de la semana tipo) o HCB-… (añadido solo ese día). */
-  function horEditar(iso, ref) {
+  // ---------- Gestos: clic en hueco, arrastrar, estirar ----------
+  function horEnganchar() {
+    var g = $('hg'); if (!g) return;
+    var ini0 = Number(g.getAttribute('data-ini')), movil = horMovil(), arr = null;
+    var minuto = function (col, y) { var r = col.getBoundingClientRect(), m = ini0 + (y - r.top) / HG.px; return Math.max(ini0, Math.round(m / HG.paso) * HG.paso); };
+    var colEn = function (x, y) { var e = document.elementFromPoint(x, y); while (e && e !== document.body && !(e.classList && e.classList.contains('hg-col'))) e = e.parentNode; return e && e.classList && e.classList.contains('hg-col') ? e : null; };
+    [].forEach.call(g.querySelectorAll('.hg-col'), function (col) {
+      col.addEventListener('click', function (ev) { if (ev.target !== col || S.horArrastre) return; var m = minuto(col, ev.clientY); horEditar(col.getAttribute('data-iso'), '', aHora(m), aHora(Math.min(m + 60, 24 * 60 - 15))); });
+    });
+    [].forEach.call(g.querySelectorAll('.hg-b[data-id]'), function (el) {
+      el.addEventListener('touchmove', function (ev) { if (arr && arr.listo) ev.preventDefault(); }, { passive: false });
+      el.addEventListener('contextmenu', function (ev) { if (arr) ev.preventDefault(); });
+      el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); horEditar(el.getAttribute('data-iso'), el.getAttribute('data-id')); } });
+      el.addEventListener('pointerdown', function (ev) {
+        if (ev.button !== undefined && ev.button !== 0) return;
+        var borde = ev.target.getAttribute && ev.target.getAttribute('data-borde') === '1', tactil = ev.pointerType === 'touch';
+        arr = { el: el, x0: ev.clientX, y0: ev.clientY, top0: el.offsetTop, h0: el.offsetHeight, borde: borde, activo: false, listo: !tactil || borde, id: ev.pointerId, col0: el.parentNode };
+        if (tactil && !borde) arr.t = setTimeout(function () { if (arr) { arr.listo = true; el.classList.add('vivo'); if (navigator.vibrate) navigator.vibrate(12); } }, 380);
+      });
+    });
+    var mover = function (ev) {
+      if (!arr) return;
+      var dx = ev.clientX - arr.x0, dy = ev.clientY - arr.y0;
+      if (!arr.listo) { if (Math.abs(dx) + Math.abs(dy) > 10) { clearTimeout(arr.t); arr = null; } return; }
+      if (!arr.activo) { if (Math.abs(dx) + Math.abs(dy) < 5) return; arr.activo = true; S.horArrastre = true; arr.el.classList.add('vivo'); try { arr.el.setPointerCapture(arr.id); } catch (e) {} }
+      ev.preventDefault();
+      if (arr.borde) { var hNuevo = Math.max(HG.paso * HG.px, Math.round((arr.h0 + dy) / (HG.paso * HG.px)) * HG.paso * HG.px); arr.el.style.height = (hNuevo - 2) + 'px'; arr.durMin = Math.round(hNuevo / HG.px); }
+      else {
+        var col = colEn(ev.clientX, ev.clientY) || arr.col0, m = minuto(col, arr.top0 + dy + col.getBoundingClientRect().top), dur = Math.round((arr.h0 + 2) / HG.px / HG.paso) * HG.paso;
+        if (col !== arr.el.parentNode) col.appendChild(arr.el);
+        arr.el.style.top = ((m - ini0) * HG.px) + 'px'; arr.el.style.left = '2px'; arr.el.style.width = 'calc(100% - 4px)';
+        arr.dest = { iso: col.getAttribute('data-iso'), ini: m, fin: Math.min(m + dur, 24 * 60) };
+        arr.el.querySelector('.hg-bh').textContent = aHora(arr.dest.ini) + '–' + aHora(arr.dest.fin);
+      }
+    };
+    var soltar = function () {
+      if (!arr) return; clearTimeout(arr.t);
+      var a = arr; arr = null; a.el.classList.remove('vivo'); if (a.activo) S.horSoltado = Date.now();
+      setTimeout(function () { S.horArrastre = false; }, 0);
+      if (!a.activo) { if (a.listo || !a.borde) horEditar(a.el.getAttribute('data-iso'), a.el.getAttribute('data-id')); return; }
+      var iso = a.el.getAttribute('data-iso'), x = horDia(iso).lista.filter(function (b) { return b.id === a.el.getAttribute('data-id'); })[0]; if (!x) { pintar(); return; }
+      var nuevo = a.borde ? { iso: iso, inicio: x.inicio, fin: aHora(Math.min(aMin(x.inicio) + Math.round(a.durMin / HG.paso) * HG.paso, 24 * 60 - 1)) } : { iso: a.dest.iso, inicio: aHora(a.dest.ini), fin: aHora(a.dest.fin) };
+      if (nuevo.iso === iso && nuevo.inicio === x.inicio && nuevo.fin === x.fin) { pintar(); return; }
+      horPreguntarAlcance(x, iso, { iso: nuevo.iso, inicio: nuevo.inicio, fin: nuevo.fin, clientes: x.clientes, texto: x.texto }, a.borde ? 'Cambiar la duración' : 'Mover');
+    };
+    g.addEventListener('pointermove', mover, { passive: false });
+    g.addEventListener('pointerup', soltar); g.addEventListener('pointercancel', function () { if (arr) { clearTimeout(arr.t); arr = null; S.horArrastre = false; pintar(); } });
+    // en el móvil, deslizar sobre la rejilla cambia de día
+    if (movil) {
+      var sx = null;
+      g.addEventListener('touchstart', function (ev) { sx = ev.touches.length === 1 ? ev.touches[0].clientX : null; }, { passive: true });
+      g.addEventListener('touchend', function (ev) { if (sx === null || S.horArrastre || Date.now() - (S.horSoltado || 0) < 400 || (arr && arr.listo)) return; var dx = ev.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70) horElegirDia(sumar(S.horDiaSel, dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); }, { passive: true });
+    }
+  }
+  function horElegirDia(iso, dir) {
+    S.horDiaSel = iso; if (lunesDe(iso) !== S.horSem) S.horSem = lunesDe(iso);
+    pintar(); if (dir) animar(dir > 0 ? 'an-dia-a' : 'an-dia-b');
+  }
+  function horSemana(n) { S.horSem = n === 0 ? lunesDe(hoyIso()) : sumar(S.horSem || lunesDe(hoyIso()), 7 * n); S.horDiaSel = n === 0 ? hoyIso() : S.horSem; pintar(); animar(n >= 0 ? 'an-dia-a' : 'an-dia-b'); }
+  // ---------- Cambios: un sitio para todos (mover, estirar, editar, duplicar, quitar), con «Deshacer» ----------
+  /** Aplica un cambio a un bloque visto el día iso. nuevo = { iso, inicio, fin, clientes, texto }; siempre = desde ese día en adelante. Devuelve las operaciones para deshacer. */
+  function horAplicar(x, iso, nuevo, siempre) {
+    var hechas = [], cl = nuevo.clientes.slice().sort().join(', '), op = function (d, antes) { var c = antes ? JSON.parse(JSON.stringify(antes)) : null; hacer('horario', d); hechas.push({ d: d, antes: c }); };   // copia antes de aplicar: aplicarLocal cambia el objeto
+    var nuevoDia = function () { op({ accion: 'cambio', id: uid('HCB'), tipo: 'añadir', fecha: nuevo.iso, inicio: nuevo.inicio, fin: nuevo.fin, clientes: cl, texto: nuevo.texto || '' }); };
+    var nuevoBloque = function (desde) { op({ accion: 'bloque', id: uid('HOR'), campos: { 'Día': DIAS_H[diaSem(nuevo.iso)], 'Inicio': nuevo.inicio, 'Fin': nuevo.fin, 'Clientes': cl, 'Texto': nuevo.texto || '', 'Desde': desde, 'Hasta': '' } }); };
+    if (!x) { if (siempre) nuevoBloque(nuevo.iso); else nuevoDia(); }
+    else if (x.unDia) { op({ accion: 'cambio', id: x.id, anular: true }, x.cambio); nuevoDia(); }
+    else if (!siempre) { op({ accion: 'cambio', id: uid('HCB'), tipo: 'quitar', fecha: iso, bloque: x.id }); nuevoDia(); }
+    else if (x.bloque.desde && x.bloque.desde >= iso) {
+      var cp = { 'Día': DIAS_H[diaSem(nuevo.iso)], 'Inicio': nuevo.inicio, 'Fin': nuevo.fin, 'Clientes': cl, 'Texto': nuevo.texto || '' };
+      if (nuevo.iso < x.bloque.desde) cp['Desde'] = nuevo.iso;                 // movido a un día anterior de la misma semana: que se vea ya
+      op({ accion: 'bloque', id: x.id, campos: cp }, x.bloque);
+    }
+    else { op({ accion: 'bloque', id: x.id, campos: { 'Hasta': sumar(iso, -1) } }, x.bloque); nuevoBloque(nuevo.iso < iso ? nuevo.iso : iso); }
+    return hechas;
+  }
+  /** Lo contrario de lo hecho, en orden inverso: se anula lo añadido y se devuelve lo cambiado a como estaba. */
+  function horRevertir(hechas) {
+    hechas.slice().reverse().forEach(function (h) {
+      var d = h.d;
+      if (d.accion === 'cambio' && d.anular && h.antes) { var c = h.antes; hacer('horario', { accion: 'cambio', id: uid('HCB'), tipo: c.tipo, fecha: c.fecha, bloque: c.bloque, inicio: c.inicio, fin: c.fin, clientes: c.clientes.join(', '), texto: c.texto }); }
+      else if (d.accion === 'cambio' && !d.anular) hacer('horario', { accion: 'cambio', id: d.id, anular: true });
+      else if (d.accion === 'bloque' && h.antes) { var b = h.antes, cp = {}; Object.keys(d.campos).forEach(function (k) { cp[k] = { 'Día': DIAS_H[b.dia], 'Inicio': b.inicio, 'Fin': b.fin, 'Clientes': b.clientes.join(', '), 'Texto': b.texto, 'Desde': b.desde, 'Hasta': b.hasta }[k]; }); hacer('horario', { accion: 'bloque', id: d.id, campos: cp }); }
+      else if (d.accion === 'bloque') hacer('horario', { accion: 'bloque', id: d.id, campos: { 'Hasta': sumar(d.campos['Desde'], -1) } });
+    });
+  }
+  function horHecho(texto, hechas) {
+    pintar();
+    var s = $('hg-snack'); if (!s) { s = document.createElement('div'); s.id = 'hg-snack'; s.className = 'hg-snack'; s.setAttribute('role', 'status'); document.body.appendChild(s); }
+    s.innerHTML = '<span>' + esc(texto) + (HR().fuente === 'carena' ? ' · Hoy se actualiza en un par de minutos' : '') + '</span>' + (hechas && hechas.length ? '<button class="enlace" id="hg-deshacer">Deshacer</button>' : '');
+    s.classList.remove('fuera'); void s.offsetWidth; s.classList.add('dentro');
+    if (hechas && hechas.length) $('hg-deshacer').onclick = function () { horRevertir(hechas); s.classList.remove('dentro'); pintar(); toast('Deshecho'); };
+    clearTimeout(horHecho.t); horHecho.t = setTimeout(function () { s.classList.remove('dentro'); }, 6500);
+  }
+  function horPreguntarAlcance(x, iso, nuevo, que) {
+    if (x && x.unDia) { var h1 = horAplicar(x, iso, nuevo, false); horHecho(que + (nuevo.iso !== iso ? ' al ' + DIAS_H[diaSem(nuevo.iso)] : '') + ' · ' + nuevo.inicio + '–' + nuevo.fin, h1); return; }
+    S.hal = { x: x, iso: iso, nuevo: nuevo, que: que };
+    modal('<h3>' + esc(que) + ' · ' + esc(nombreBloque(x || nuevo)) + '</h3><div class="sub">' + (x ? esc(x.inicio + '–' + x.fin + ' ' + DIAS_H[diaSem(iso)]) + ' → ' : '') + esc(nuevo.inicio + '–' + nuevo.fin + ' ' + DIAS_H[diaSem(nuevo.iso)]) + '</div>' +
+      '<div class="hg-alc"><button class="btn" onclick="App.horAlcance(0)"><b>Solo esta vez</b><span class="sub">' + esc(fechaLarga(nuevo.iso)) + '</span></button><button class="btn pri" onclick="App.horAlcance(1)"><b>' + (x ? 'Desde este día' : 'Todas las semanas') + '</b><span>' + (x ? 'todas las semanas' : 'desde el ' + esc(fechaCorta(nuevo.iso))) + '</span></button></div>' +
+      '<div class="pie-modal"><button class="btn" onclick="App.horCancelar()">Cancelar</button></div>');
+  }
+  function horCancelar() { cerrarModal(); pintar(); }
+  function horAlcance(siempre) { var a = S.hal; cerrarModal(); var h = horAplicar(a.x, a.iso, a.nuevo, !!siempre), f = a.x ? a.iso : a.nuevo.iso; horHecho(a.que + (siempre ? ' desde el ' + fechaCorta(f) : ' solo el ' + fechaCorta(f)), h); }
+  var HORAS_H = (function () { var l = []; for (var m = 5 * 60; m <= 23 * 60 + 45; m += 15) l.push(aHora(m)); return l; })();
+  function horasCon(h) { return HORAS_H.indexOf(h) >= 0 || !/^\d\d:\d\d$/.test(h) ? HORAS_H : HORAS_H.concat([h]).sort(); }
+  /** Panel corto para añadir o cambiar: buscar cliente (dos letras), o texto; hora; guardar con Intro. */
+  function horEditar(iso, ref, ini, fin) {
     var x = ref ? horDia(iso).lista.filter(function (b) { return b.id === ref; })[0] : null;
     S.he = { iso: iso, ref: ref, x: x || null, clientes: x ? x.clientes.slice() : [], tipo: x && !x.clientes.length ? 'texto' : 'cliente' };
-    var act = S.snap.clientes.slice().sort(function (a, b) { return norm(a.nombre) < norm(b.nombre) ? -1 : 1; });
-    var ini = x ? x.inicio : '09:00', fin = x ? x.fin : '10:00', unDia = !!(x && x.unDia);
-    modal('<h3>' + (x ? 'Cambiar' : 'Añadir') + ' · ' + esc(fechaLarga(iso)) + '</h3>' +
+    ini = x ? x.inicio : ini || '09:00'; fin = x ? x.fin : fin || '10:00';
+    modal('<h3>' + (x ? esc(nombreBloque(x)) : 'Añadir') + ' <span class="sub">· ' + esc(fechaLarga(iso)) + '</span></h3>' +
       '<div class="opciones" id="he-tipo"><button class="op' + (S.he.tipo === 'cliente' ? ' on' : '') + '" onclick="App.heTipo(\'cliente\')">Cliente o pareja</button><button class="op' + (S.he.tipo === 'texto' ? ' on' : '') + '" onclick="App.heTipo(\'texto\')">Texto libre</button></div>' +
-      '<div class="campo" id="he-cli"' + (S.he.tipo === 'texto' ? ' hidden' : '') + '><label>Clientes (uno o dos)</label><div class="lista-ej" id="he-lista" style="max-height:30vh">' + act.map(function (c) {
-        return '<button data-c="' + c.id + '" class="' + (S.he.clientes.indexOf(c.id) >= 0 ? 'on' : '') + '" onclick="App.heCli(\'' + c.id + '\')">' + esc(c.nombre) + ' <span class="sub">' + c.id + (c.estado !== 'activo' ? ' · ' + esc(c.estado) : '') + '</span></button>';
-      }).join('') + '</div></div>' +
-      '<div class="campo" id="he-txt"' + (S.he.tipo === 'texto' ? '' : ' hidden') + '><label for="he-texto">Texto (Carena no lo interpreta)</label><input type="text" id="he-texto" value="' + esc(x && !x.clientes.length ? x.texto : '') + '" placeholder="Natación, gimnasio, clase…"></div>' +
-      '<div class="campo"><label>Hora</label><div style="display:flex;gap:8px;align-items:center"><select id="he-ini">' + opts(HORAS_H, ini) + '</select><span>a</span><select id="he-fin">' + opts(HORAS_H, fin) + '</select></div></div>' +
-      (unDia ? '<div class="nota n">Añadido solo para este día.</div>' : '<div class="campo"><label>¿Para cuándo?</label><div class="opciones" id="he-alc"><button class="op on" onclick="App.heAlc(0)">Solo este día</button><button class="op" onclick="App.heAlc(1)">Todas las semanas desde este día</button></div></div>') +
-      '<div class="pie-modal">' + (x ? '<button class="btn peligro" onclick="App.horQuitar()">Quitar</button>' : '') + '<button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" onclick="App.horGuardar()">Guardar</button></div>');
-    S.he.siempre = false;
+      '<div id="he-cli"' + (S.he.tipo === 'texto' ? ' hidden' : '') + '><div class="hg-sel" id="he-sel"></div><input type="search" id="he-busca" placeholder="Escribe para buscar…" autocomplete="off" oninput="App.heBuscar()"><div class="hg-res" id="he-res"></div></div>' +
+      '<div id="he-txt"' + (S.he.tipo === 'texto' ? '' : ' hidden') + '><input type="text" id="he-texto" value="' + esc(x && !x.clientes.length ? x.texto : '') + '" placeholder="Natación, gimnasio, clase…"><div class="sub" style="margin-top:4px">Carena no lo interpreta.</div></div>' +
+      '<div class="hg-horas-sel"><select id="he-ini" aria-label="Desde">' + opts(horasCon(ini), ini) + '</select><span>a</span><select id="he-fin" aria-label="Hasta">' + opts(horasCon(fin), fin) + '</select>' +
+      '<div class="hg-dur">' + [30, 45, 60, 90].map(function (d) { return '<button class="op" onclick="App.heDur(' + d + ')">' + (d < 60 ? d + ' min' : d === 90 ? '1 h 30' : '1 h') + '</button>'; }).join('') + '</div></div>' +
+      (x ? '<div class="hg-acc"><button class="btn mini" onclick="App.horDuplicar()">' + ico('mas') + 'Duplicar</button><button class="btn mini peligro" onclick="App.horQuitar()">Quitar</button></div>' : '') +
+      '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" onclick="App.horGuardar()">Guardar</button></div>');
+    heSel(); heBuscar();
+    var foco = S.he.tipo === 'texto' ? $('he-texto') : $('he-busca');
+    setTimeout(function () { if (foco && !horMovil()) foco.focus(); }, 60);
+    $('capa').onkeydown = function (ev) { if (ev.key === 'Enter' && ev.target.id !== 'he-busca') { ev.preventDefault(); horGuardar(); } };
   }
-  function heTipo(t) { S.he.tipo = t; $('he-cli').hidden = t !== 'cliente'; $('he-txt').hidden = t !== 'texto'; [].forEach.call(document.querySelectorAll('#he-tipo .op'), function (b, k) { b.classList.toggle('on', (k === 0) === (t === 'cliente')); }); }
+  function heSel() { var s = $('he-sel'); if (!s) return; s.innerHTML = S.he.clientes.map(function (c) { var k = I.C[c] || { nombre: c }; return '<button class="hg-pick" onclick="App.heCli(\'' + c + '\')">' + esc(k.nombre) + ' <span aria-hidden="true">×</span></button>'; }).join('') || '<span class="sub">Sin cliente todavía</span>'; }
+  function heBuscar() {
+    var r = $('he-res'); if (!r) return;
+    var q = norm(val('he-busca')), l = S.snap.clientes.filter(function (c) { return S.he.clientes.indexOf(c.id) < 0 && (!q || norm(c.nombre).indexOf(q) >= 0 || c.id.toLowerCase() === q); })
+      .sort(function (a, b) { return (a.estado === 'activo' ? 0 : 1) - (b.estado === 'activo' ? 0 : 1) || (norm(a.nombre) < norm(b.nombre) ? -1 : 1); }).slice(0, q ? 8 : 6);
+    r.innerHTML = l.map(function (c) { return '<button class="hg-opc" onclick="App.heCli(\'' + c.id + '\')">' + esc(c.nombre) + (c.estado !== 'activo' ? ' <span class="sub">· ' + esc(c.estado) + '</span>' : '') + '</button>'; }).join('');
+    $('he-busca').onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); var b = r.querySelector('.hg-opc'); if (b) b.click(); else horGuardar(); } };
+  }
+  function heTipo(t) { S.he.tipo = t; $('he-cli').hidden = t !== 'cliente'; $('he-txt').hidden = t !== 'texto'; [].forEach.call(document.querySelectorAll('#he-tipo .op'), function (b, k) { b.classList.toggle('on', (k === 0) === (t === 'cliente')); }); var f = t === 'texto' ? $('he-texto') : $('he-busca'); if (f) f.focus(); }
   function heCli(cid) {
     var l = S.he.clientes, i = l.indexOf(cid);
     if (i >= 0) l.splice(i, 1); else { if (l.length >= 2) { toast('Como mucho dos (una pareja)'); return; } l.push(cid); }
-    [].forEach.call(document.querySelectorAll('#he-lista button'), function (b) { b.classList.toggle('on', l.indexOf(b.getAttribute('data-c')) >= 0); });
+    heSel(); if ($('he-busca')) $('he-busca').value = ''; heBuscar(); if ($('he-busca') && !horMovil()) $('he-busca').focus();
   }
-  function heAlc(k) { S.he.siempre = k === 1; [].forEach.call(document.querySelectorAll('#he-alc .op'), function (b, j) { b.classList.toggle('on', j === k); }); }
+  function heDur(m) { var i = aMin(val('he-ini')); $('he-fin').value = aHora(Math.min(i + m, 23 * 60 + 45)); }
+  function heLeer() {
+    var he = S.he, ini = val('he-ini'), fin = val('he-fin'), cl = he.tipo === 'cliente' ? he.clientes.slice() : [], tx = he.tipo === 'texto' ? val('he-texto') : '';
+    if (fin <= ini) { toast('La hora de fin tiene que ser después de la de inicio'); return null; }
+    if (he.tipo === 'cliente' && !cl.length) { toast('Elige el cliente'); return null; }
+    if (he.tipo === 'texto' && !tx) { toast('Escribe el texto'); return null; }
+    return { iso: he.iso, inicio: ini, fin: fin, clientes: cl, texto: tx };
+  }
   function horGuardar() {
-    var he = S.he, x = he.x, iso = he.iso, ini = val('he-ini'), fin = val('he-fin'), cl = he.tipo === 'cliente' ? he.clientes.slice().sort() : [], tx = he.tipo === 'texto' ? val('he-texto') : '';
-    if (fin <= ini) { toast('La hora de fin tiene que ser después de la de inicio'); return; }
-    if (he.tipo === 'cliente' && !cl.length) { toast('Elige el cliente'); return; }
-    if (he.tipo === 'texto' && !tx) { toast('Escribe el texto'); return; }
-    var nuevoDia = function () { hacer('horario', { accion: 'cambio', id: uid('HCB'), tipo: 'añadir', fecha: iso, inicio: ini, fin: fin, clientes: cl.join(', '), texto: tx }); };
-    var nuevoBloque = function () { hacer('horario', { accion: 'bloque', id: uid('HOR'), campos: { 'Día': DIAS_H[diaSem(iso)], 'Inicio': ini, 'Fin': fin, 'Clientes': cl.join(', '), 'Texto': tx, 'Desde': iso, 'Hasta': '' } }); };
-    if (!x) { if (he.siempre) nuevoBloque(); else nuevoDia(); }
-    else if (x.unDia) { hacer('horario', { accion: 'cambio', id: x.id, anular: true }); nuevoDia(); }
-    else if (!he.siempre) { hacer('horario', { accion: 'cambio', id: uid('HCB'), tipo: 'quitar', fecha: iso, bloque: x.id }); nuevoDia(); }
-    else if (x.bloque.desde && x.bloque.desde >= iso) hacer('horario', { accion: 'bloque', id: x.id, campos: { 'Inicio': ini, 'Fin': fin, 'Clientes': cl.join(', '), 'Texto': tx } });
-    else { hacer('horario', { accion: 'bloque', id: x.id, campos: { 'Hasta': sumar(iso, -1) } }); nuevoBloque(); }
-    cerrarModal(); pintar(); toast('Horario guardado' + (HR().fuente === 'carena' ? ' · Hoy se actualiza en un par de minutos' : ''));
+    var he = S.he, n = heLeer(); if (!n) return;
+    if (he.x && n.inicio === he.x.inicio && n.fin === he.x.fin && n.texto === (he.x.clientes.length ? '' : he.x.texto) && n.clientes.slice().sort().join() === he.x.clientes.slice().sort().join()) { cerrarModal(); return; }
+    cerrarModal(); horPreguntarAlcance(he.x, he.iso, n, he.x ? 'Cambiar' : 'Añadir');
   }
+  function horDuplicar() {
+    var he = S.he;
+    modal('<h3>Duplicar · ' + esc(nombreBloque(he.x)) + '</h3><div class="sub">' + esc(he.x.inicio + '–' + he.x.fin) + ' · elige el día de esta semana</div><div class="hg-dias">' + DIAS_H.map(function (d, k) {
+      var iso = sumar(lunesDe(he.iso), k); return '<button class="op" onclick="App.horDuplicarA(\'' + iso + '\')">' + esc(d.charAt(0).toUpperCase() + d.slice(1)) + ' <span class="sub">' + Number(iso.slice(8)) + '</span></button>';
+    }).join('') + '</div><div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button></div>');
+  }
+  function horDuplicarA(iso) { var x = S.he.x; cerrarModal(); horPreguntarAlcance(null, iso, { iso: iso, inicio: x.inicio, fin: x.fin, clientes: x.clientes, texto: x.clientes.length ? '' : x.texto }, 'Duplicar'); }
   function horQuitar() {
     var he = S.he, x = he.x; if (!x) return;
-    if (x.unDia) { hacer('horario', { accion: 'cambio', id: x.id, anular: true }); cerrarModal(); pintar(); toast('Quitado'); return; }
+    if (x.unDia) { var dq = { accion: 'cambio', id: x.id, anular: true }, cq = JSON.parse(JSON.stringify(x.cambio)); hacer('horario', dq); cerrarModal(); horHecho('Quitado', [{ d: dq, antes: cq }]); return; }
     modal('<h3>Quitar · ' + esc(nombreBloque(x)) + '</h3><div class="sub">' + esc(x.inicio) + '–' + esc(x.fin) + ' · ' + esc(fechaLarga(he.iso)) + '</div>' +
-      '<div class="pie-modal" style="flex-wrap:wrap"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn" onclick="App.horQuitarYa(0)">Solo este día</button><button class="btn peligro" onclick="App.horQuitarYa(1)">Desde este día en adelante</button></div>');
+      '<div class="hg-alc"><button class="btn" onclick="App.horQuitarYa(0)"><b>Solo esta vez</b><span class="sub">' + esc(fechaLarga(he.iso)) + '</span></button><button class="btn peligro" onclick="App.horQuitarYa(1)"><b>Desde este día</b><span>todas las semanas</span></button></div>' +
+      '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button></div>');
   }
   function horQuitarYa(siempre) {
-    var he = S.he, x = he.x;
-    if (siempre) hacer('horario', { accion: 'bloque', id: x.id, campos: { 'Hasta': sumar(he.iso, -1) } });
-    else hacer('horario', { accion: 'cambio', id: uid('HCB'), tipo: 'quitar', fecha: he.iso, bloque: x.id });
-    cerrarModal(); pintar(); toast('Quitado');
+    var he = S.he, x = he.x, d = siempre ? { accion: 'bloque', id: x.id, campos: { 'Hasta': sumar(he.iso, -1) } } : { accion: 'cambio', id: uid('HCB'), tipo: 'quitar', fecha: he.iso, bloque: x.id };
+    var antes = siempre ? JSON.parse(JSON.stringify(x.bloque)) : null;
+    hacer('horario', d); cerrarModal(); horHecho('Quitado ' + (siempre ? 'desde el ' : 'el ') + fechaCorta(he.iso), [{ d: d, antes: antes }]);
   }
   function horDeshacer(id) { hacer('horario', { accion: 'cambio', id: id, anular: true }); pintar(); }
   function horDiferencias() {
@@ -3783,7 +3967,7 @@ var App = (function () {
   return { ctaMes: ctaMes, ctaAbrir: ctaAbrir, ctaFormaCobro: ctaFormaCobro, ctaGuardarMes: ctaGuardarMes, ctaCobrar: ctaCobrar, ctaAnularCobro: ctaAnularCobro, ctaAnularCobroYa: ctaAnularCobroYa,
            ctaEditar: ctaEditar, ctaGuardarCuenta: ctaGuardarCuenta, ctaAFacturar: ctaAFacturar, ctaGuardarAF: ctaGuardarAF, ctaGasto: ctaGasto, ctaGuardarGasto: ctaGuardarGasto, ctaFactura: ctaFactura, ctaPlegar: ctaPlegar, hoyDetalle: hoyDetalle,
            facNueva: facNueva, facCalc: facCalc, facForma: facForma, facRevisar: facRevisar, facEmitir: facEmitir, facRectificar: facRectificar, facRectYa: facRectYa, facLibro: facLibro,
-           horSemana: horSemana, horEditar: horEditar, heTipo: heTipo, heCli: heCli, heAlc: heAlc, horGuardar: horGuardar, horQuitar: horQuitar, horQuitarYa: horQuitarYa, horDeshacer: horDeshacer, horDiferencias: horDiferencias, horFuente: horFuente, horFuenteYa: horFuenteYa, ctaAnularGasto: ctaAnularGasto, ctaTraerFijos: ctaTraerFijos,
+           horSemana: horSemana, horElegirDia: horElegirDia, horEditar: horEditar, heTipo: heTipo, heCli: heCli, heBuscar: heBuscar, heDur: heDur, horGuardar: horGuardar, horAlcance: horAlcance, horCancelar: horCancelar, horDuplicar: horDuplicar, horDuplicarA: horDuplicarA, horQuitar: horQuitar, horQuitarYa: horQuitarYa, horDeshacer: horDeshacer, horDiferencias: horDiferencias, horFuente: horFuente, horFuenteYa: horFuenteYa, ctaAnularGasto: ctaAnularGasto, ctaTraerFijos: ctaTraerFijos,
            ir: ir, dia: cambiarDia, diaEn: diaEn, noSeHizo: noSeHizo, nshMotivo: nshMotivo, nshQuien: nshQuien, noVino: noVino, nvMotivo: nvMotivo, guardarNoVino: guardarNoVino, seVa: seVa, confirmarSeVa: confirmarSeVa, rondasHoy: rondasHoy, guardarNoSeHizo: guardarNoSeHizo, deshacerVisita: deshacerVisita,
     verVideo: verVideo, editarVideo: editarVideo, guardarVideo: guardarVideo, altaV4: altaV4, altaV4Carena: altaV4Carena, altaNinguna: altaNinguna, crono: crono, cronoIr: cronoIr, cronoCero: cronoCero, cronoModo: cronoModo, cronoMas: cronoMas, cronoPre: cronoPre, cronoMin: cronoMin, empezar: empezarOSeguir, sinCita: sinCita, sinCitaOk: sinCitaOk, marcar: marcar, quitar: quitar, todo: todoComoEstaba,
            igual: function () { S.reg.igual = !S.reg.igual; guardarReg(); pintarSesion(); }, cerrar: cerrar, pendientesReg: pendientesReg, cambiar: abrirCambio,

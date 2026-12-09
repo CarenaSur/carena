@@ -518,7 +518,7 @@ var App = (function () {
   var I = {};
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var VERSION = '0.19.0', T0 = Date.now();
+  var VERSION = '0.20.0', T0 = Date.now();
 
   // ---------- Utilidades ----------
   var memoria = {};
@@ -1223,9 +1223,11 @@ var App = (function () {
     S.ctaFi = { cuenta: id, id: fi.id || uid('DF'), cli: cli || '' };
     modal('<h3>Datos de facturación · ' + esc(c.nombre) + '</h3><div class="sub">A nombre de quien paga: puede no ser tu cliente (un familiar, una empresa). Salen ya puestos al hacer la factura.</div>' + FISCAL_C.map(function (k) {
         var v = fi[k[0]] || (k[0] === 'Nombre o razón social' ? nom : '');
-        return '<div class="campo"><label>' + esc(k[1]) + '</label><input type="text" data-cf="' + esc(k[0]) + '" value="' + esc(v) + '"' + (k[0] === 'Email' ? ' inputmode="email"' : k[0] === 'Código postal' ? ' inputmode="numeric"' : '') + '></div>';
+        return '<div class="campo"><label>' + esc(k[1]) + '</label><input type="text" data-cf="' + esc(k[0]) + '" value="' + esc(v) + '"' + (k[0] === 'Email' ? ' inputmode="email"' : k[0] === 'Código postal' ? ' inputmode="numeric"' : '') +
+          (k[0] === 'NIF' ? ' oninput="App.ctaNifAviso(this)"><div class="sub" id="cf-nif-aviso" style="margin-top:4px;color:var(--rojo)"></div></div>' : '></div>');
       }).join('') + '<div class="pie-modal"><button class="btn" onclick="' + (cli ? 'App.cerrarModal()' : 'App.ctaAbrir(\'' + id + '\')') + '">Cancelar</button><button class="btn pri" onclick="App.ctaGuardarDatosFac()">Guardar</button></div>');
   }
+  function ctaNifAviso(e) { var v = e.value.trim(), a = $('cf-nif-aviso'); if (a) a.textContent = v && !nifOk(v) ? 'Esa letra no cuadra con el número (si es un NIF extranjero, ignóralo).' : ''; }
   function ctaGuardarDatosFac() {
     var F = S.ctaFi, c = ctaCuenta(F.cuenta), campos = {};
     [].forEach.call(document.querySelectorAll('[data-cf]'), function (e) { campos[e.getAttribute('data-cf')] = String(e.value || '').trim(); });
@@ -1247,7 +1249,7 @@ var App = (function () {
           '</td><td>' + esc(fechaCorta(x.fecha)) + '</td><td style="text-align:right">' + eur(x.total) + '</td><td style="text-align:right">' + (x.tipo === 'ordinaria' && x.estado === 'emitida' ? '<button class="btn mini" onclick="App.facRectificar(\'' + x.id + '\')">Rectificar</button>' : '') + '</td></tr>';
       }).join('') + '</table>' : '<div class="sub">Sin facturas de este mes.</div>');
   }
-  var FISCAL_C = [['Nombre o razón social', 'Nombre o razón social'], ['NIF', 'NIF (en particulares, confírmalo con tu gestoría)'], ['Dirección', 'Dirección'], ['Código postal', 'Código postal'], ['Población', 'Población'], ['Provincia', 'Provincia'], ['Email', 'Email (opcional)']];
+  var FISCAL_C = [['Nombre o razón social', 'Nombre o razón social'], ['NIF', 'NIF o NIE (obligatorio para facturar)'], ['Dirección', 'Dirección'], ['Código postal', 'Código postal'], ['Población', 'Población'], ['Provincia', 'Provincia'], ['Email', 'Email (opcional)']];
   function facNueva(id) {
     var f = FC(), c = ctaCuenta(id), m = S.ctaMes; if (!c) return;
     if (!f) { toast('Las facturas aún no están instaladas'); return; }
@@ -1259,13 +1261,16 @@ var App = (function () {
     var d = ctaDelMes(c, m), pre = S.fac && S.fac.cuenta === id && S.fac.mes === m && S.fac.datos ? S.fac.datos : null;
     var fi = pre ? pre.fiscal.campos : (f.fiscales.filter(function (x) { return x.cuenta === id; })[0] || {});
     var formas = d.cobros.map(function (r) { return r.forma; }), forma = pre ? pre.forma : formas.length ? formas[formas.length - 1] : '';
-    S.fac = { cuenta: id, mes: m, fiscalId: pre ? pre.fiscal.id : fi.id || uid('DF'), forma: forma };
+    var online = /online/i.test(c.servicio || '') || c.clientes.some(function (k) { return ctaCli(k).servicio === 'online' || (I.C[k] || {}).servicio === 'online'; });
+    S.fac = { cuenta: id, mes: m, fiscalId: pre ? pre.fiscal.id : fi.id || uid('DF'), forma: forma, servicio: pre ? pre.servicio : CONCEPTOS[online ? 1 : 0] };
     var imp = pre ? pre.total : d.cobrado > 0 ? d.cobrado : d.total, nom = c.clientes.length === 1 ? ctaNombre(c.clientes[0]) : '';
     modal('<h3>Factura · ' + esc(c.nombre) + ' · ' + esc(mesTxt(m)) + '</h3><div class="sec-prop">A nombre de</div><div class="sub" style="margin:-4px 0 6px">Quien paga: puede no ser tu cliente.</div>' + FISCAL_C.map(function (k) {
         var v = fi[k[0]] || (k[0] === 'Nombre o razón social' ? nom : '');
         return '<div class="campo"><label>' + esc(k[1]) + '</label><input type="text" data-fi="' + esc(k[0]) + '" value="' + esc(v) + '"' + (k[0] === 'Email' ? ' inputmode="email"' : k[0] === 'Código postal' ? ' inputmode="numeric"' : '') + '></div>';
       }).join('') +
-      '<div class="sec-prop">Factura</div><div class="campo"><label for="fa-ser">Servicio (sale en el concepto, con el mes)</label><input type="text" id="fa-ser" value="' + esc(pre ? pre.servicio : c.servicio || 'Sesiones de entrenamiento personal a domicilio') + '"></div>' +
+      '<label class="par chk"><input type="checkbox" id="fa-emp"' + (pre && pre.empresa ? ' checked' : '') + '> Es empresa o profesional (hace falta su domicilio)</label>' +
+      '<label class="par chk"><input type="checkbox" id="fa-ext"' + (pre && pre.nifExtranjero ? ' checked' : '') + '> NIF extranjero (no se comprueba la letra)</label>' +
+      '<div class="sec-prop">Factura</div><div class="campo"><label>Concepto (sale con el mes)</label><div class="opciones" id="fa-con">' + CONCEPTOS.map(function (x, i) { return '<button class="op' + (x === S.fac.servicio ? ' on' : '') + '" onclick="App.facConcepto(' + i + ')">' + esc(i ? 'Online' : 'A domicilio') + '</button>'; }).join('') + '</div><div class="sub" id="fa-ser-txt" style="margin-top:4px">' + esc(S.fac.servicio) + '</div></div>' +
       '<div class="campo"><label for="fa-tot">Importe total (IVA incluido)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="fa-tot" value="' + (imp ? Math.round(imp * 100) / 100 : '') + '" oninput="App.facCalc()"><div class="sub" id="fa-des" style="margin-top:4px"></div></div>' +
       '<div class="campo"><label>Forma de pago</label><div class="opciones" id="fa-forma">' + FORMAS.map(function (x, i) { return '<button class="op' + (x === forma ? ' on' : '') + '" onclick="App.facForma(' + i + ')">' + esc(x.charAt(0).toUpperCase() + x.slice(1)) + '</button>'; }).join('') + '</div></div>' +
       '<div class="campo"><label for="fa-fecha">Fecha de la factura</label><input type="date" id="fa-fecha" value="' + (pre ? pre.fecha : hoyIso()) + '" max="' + hoyIso() + '"></div>' +
@@ -1274,21 +1279,43 @@ var App = (function () {
   }
   function facDesglose(t) { var iva = (FC() || {}).iva || 21, b = Math.round(t / (1 + iva / 100) * 100) / 100; return { base: b, cuota: Math.round((t - b) * 100) / 100, iva: iva }; }
   function facCalc() { var t = num(val('fa-tot')), x = t > 0 ? facDesglose(t) : null; if ($('fa-des')) $('fa-des').textContent = x ? 'Base ' + eur(x.base) + ' + IVA ' + x.iva + ' % ' + eur(x.cuota) : ''; }
+  var CONCEPTOS = ['Servicio mensual de entrenamiento personal a domicilio', 'Servicio mensual de entrenamiento personal online'];
+  function facConcepto(i) { S.fac.servicio = CONCEPTOS[i]; [].forEach.call(document.querySelectorAll('#fa-con .op'), function (b, k) { b.classList.toggle('on', k === i); }); $('fa-ser-txt').textContent = CONCEPTOS[i]; }
+  /** NIF, NIE o CIF español con la letra o el dígito de control bien puestos (para cazar erratas). */
+  function nifOk(x) {
+    var s = String(x || '').replace(/[\s.\-]/g, '').toUpperCase(), L = 'TRWAGMYFPDXBNJZSQVHLCKE', m;
+    if (/^\d{8}[A-Z]$/.test(s)) return L[Number(s.slice(0, 8)) % 23] === s[8];
+    if (/^[XYZ]\d{7}[A-Z]$/.test(s)) return L[Number('XYZ'.indexOf(s[0]) + s.slice(1, 8)) % 23] === s[8];
+    if (/^[KLM]\d{7}[A-Z]$/.test(s)) return true;
+    m = /^([ABCDEFGHJNPQRSUVW])(\d{7})([0-9A-J])$/.exec(s); if (!m) return false;
+    var a = 0, b = 0; m[2].split('').forEach(function (c, i) { var n = Number(c); if (i % 2) a += n; else { var d = n * 2; b += Math.floor(d / 10) + d % 10; } });
+    var ctl = (10 - (a + b) % 10) % 10;
+    return /[PQRSNW]/.test(m[1]) ? m[3] === 'JABCDEFGHI'[ctl] : /[ABEH]/.test(m[1]) ? m[3] === String(ctl) : m[3] === String(ctl) || m[3] === 'JABCDEFGHI'[ctl];
+  }
+  function esEmpresaNif(x) { return /^[ABCDEFGHJNPQRSUVW]/.test(String(x || '').replace(/\s/g, '').toUpperCase()); }
+  /** Último día para emitir la factura de un mes: para un particular, el último día de ese mes; para una empresa o profesional, el 16 del siguiente. */
+  function facLimite(m, empresa) { var p = m.split('-').map(Number); return empresa ? mesMas(m, 1) + '-16' : m + '-' + dos(new Date(p[0], p[1], 0).getDate()); }
   function facForma(i) { S.fac.forma = FORMAS[i]; [].forEach.call(document.querySelectorAll('#fa-forma .op'), function (b, k) { b.classList.toggle('on', k === i); }); }
   function facRevisar() {
     var F = S.fac, campos = {};
     [].forEach.call(document.querySelectorAll('[data-fi]'), function (e) { campos[e.getAttribute('data-fi')] = e.value.replace(/\s+/g, ' ').trim(); });
-    var t = num(val('fa-tot')), ser = val('fa-ser').trim(), fecha = val('fa-fecha');
+    var t = num(val('fa-tot')), ser = F.servicio, fecha = val('fa-fecha'), ext = $('fa-ext').checked, emp = $('fa-emp').checked || (!ext && esEmpresaNif(campos['NIF']));
+    if (campos['NIF']) campos['NIF'] = campos['NIF'].replace(/[\s.\-]/g, '').toUpperCase();
     if (!campos['Nombre o razón social']) { toast('Pon el nombre o la razón social'); return; }
+    if (!campos['NIF']) { toast('Pon el NIF de quien paga: sin él no es una factura completa'); return; }
+    if (!ext && !nifOk(campos['NIF'])) { toast('El NIF ' + campos['NIF'] + ' no es válido: revisa la letra (o marca «NIF extranjero»)'); return; }
+    if (emp && !(campos['Dirección'] && campos['Población'])) { toast('Es empresa o profesional: pon su dirección y población'); return; }
     if (!(t > 0)) { toast('Pon el importe'); return; }
     if (!F.forma) { toast('Elige la forma de pago'); return; }
     if (ser.length < 4) { toast('Escribe el servicio'); return; }
     if (!/^\d{4}-\d\d-\d\d$/.test(fecha) || fecha > hoyIso()) { toast('Fecha no válida'); return; }
-    F.datos = { cuenta: F.cuenta, mes: F.mes, fiscal: { id: F.fiscalId, campos: campos }, servicio: ser, total: t, forma: F.forma, fecha: fecha };
+    F.datos = { cuenta: F.cuenta, mes: F.mes, fiscal: { id: F.fiscalId, campos: campos }, servicio: ser, total: t, forma: F.forma, fecha: fecha, empresa: emp, nifExtranjero: ext };
+    var lim = facLimite(F.mes, emp), tarde = fecha > lim;
     var x = facDesglose(t);
-    modal('<h3>Emitir la factura</h3><div class="sub">' + esc(campos['Nombre o razón social']) + (campos['NIF'] ? ' · NIF ' + esc(campos['NIF']) : ' · sin NIF') + '</div>' +
+    modal('<h3>Emitir la factura</h3><div class="sub">' + esc(campos['Nombre o razón social']) + ' · NIF ' + esc(campos['NIF']) + (ext ? ' (extranjero)' : '') + (emp ? ' · empresa o profesional' : '') + '</div>' +
       '<table class="tabla" style="width:100%;margin-top:8px"><tr><td>' + esc(ser) + ' · ' + esc(mesTxt(F.mes)) + '</td><td style="text-align:right">' + eur(x.base) + '</td></tr><tr><td>IVA ' + x.iva + ' %</td><td style="text-align:right">' + eur(x.cuota) + '</td></tr>' +
       '<tr><td><b>Total</b></td><td style="text-align:right"><b>' + eur(t) + '</b></td></tr></table><div class="sub" style="margin-top:6px">Fecha ' + esc(fechaCorta(fecha)) + ' · ' + esc(F.forma) + '</div>' +
+      (tarde ? '<div class="nota r">Fuera de plazo: ' + (emp ? 'para una empresa o profesional' : 'para un particular') + ', la factura de ' + esc(mesTxt(F.mes)) + ' debía emitirse como tarde el ' + esc(fechaCorta(lim)) + '. Puedes emitirla igualmente; coméntalo con tu gestoría.</div>' : '') +
       '<div class="nota a">El número lo pone Carena al emitir (serie ' + esc(FC().serie) + ', con el mes y el año). Una factura emitida no se puede cambiar ni borrar: si algo está mal, se rectifica.</div>' +
       '<div class="pie-modal"><button class="btn" onclick="App.facNueva(\'' + F.cuenta + '\')">Volver</button><button class="btn pri" id="fa-ok" onclick="App.facEmitir()">Emitir</button></div>');
   }
@@ -1427,6 +1454,10 @@ var App = (function () {
       '<button class="btn mini" onclick="App.ctaMes(1)" aria-label="Mes siguiente"' + (mesMas(m, 1) > x.hasta ? ' disabled' : '') + '>›</button>' + (m !== hoyIso().slice(0, 7) ? '<button class="enlace" onclick="App.ctaMes(0)">Este mes</button>' : '') + '</div>' +
       '<h1>' + esc(mesTxt(m).charAt(0).toUpperCase() + mesTxt(m).slice(1)) + '</h1><div class="hero-res">' + G.activa.length + (G.activa.length === 1 ? ' cuenta activa' : ' cuentas activas') + ' · ' + suma(filas, function (f) { return f.d.sesiones; }) + ' sesiones</div></div></div>');
     if (!dentro) h.push('<div class="nota a">Este mes queda fuera de lo que trae la app (de ' + esc(mesTxt(x.desde)) + ' a ' + esc(mesTxt(x.hasta)) + ').</div>');
+    if (FC() && m === hoyIso().slice(0, 7) && Number(hoyIso().slice(8)) >= 25) {        // la factura de un particular se emite como tarde el último día del mes
+      var faltan = filas.filter(function (f) { return (f.d.total > 0 || f.d.cobrado > 0) && !facDeCuenta(f.c.id, m).some(function (z) { return z.tipo !== 'rectificativa' && z.estado !== 'rectificada'; }); });
+      if (faltan.length) h.push('<div class="nota a">Te ' + (faltan.length === 1 ? 'queda 1 factura' : 'quedan ' + faltan.length + ' facturas') + ' de ' + esc(mesTxt(m)) + ' por emitir. A particulares, como tarde el ' + esc(fechaCorta(facLimite(m, false))) + '.</div>');
+    }
     h.push('<div class="card"><div class="kpi">' +
       '<div>Total del mes<b>' + eur(total) + '</b></div>' +
       '<div>A facturar<b><button class="enlace" onclick="App.ctaAFacturar()" style="font:inherit;color:inherit">' + (af === null ? 'Poner' : eur(af)) + '</button></b></div>' +
@@ -4105,7 +4136,7 @@ var App = (function () {
   }
   document.addEventListener('DOMContentLoaded', arrancar);
 
-  return { ctaDatosFac: ctaDatosFac, ctaGuardarDatosFac: ctaGuardarDatosFac, completarAlta: completarAlta, noEmpieza: noEmpieza, noEmpiezaYa: noEmpiezaYa, altaCuando: altaCuando, ctaMes: ctaMes, ctaAbrir: ctaAbrir, ctaFormaCobro: ctaFormaCobro, ctaGuardarMes: ctaGuardarMes, ctaCobrar: ctaCobrar, ctaAnularCobro: ctaAnularCobro, ctaAnularCobroYa: ctaAnularCobroYa,
+  return { facConcepto: facConcepto, ctaNifAviso: ctaNifAviso, ctaDatosFac: ctaDatosFac, ctaGuardarDatosFac: ctaGuardarDatosFac, completarAlta: completarAlta, noEmpieza: noEmpieza, noEmpiezaYa: noEmpiezaYa, altaCuando: altaCuando, ctaMes: ctaMes, ctaAbrir: ctaAbrir, ctaFormaCobro: ctaFormaCobro, ctaGuardarMes: ctaGuardarMes, ctaCobrar: ctaCobrar, ctaAnularCobro: ctaAnularCobro, ctaAnularCobroYa: ctaAnularCobroYa,
            ctaEditar: ctaEditar, ctaGuardarCuenta: ctaGuardarCuenta, ctaAFacturar: ctaAFacturar, ctaGuardarAF: ctaGuardarAF, ctaGasto: ctaGasto, ctaGuardarGasto: ctaGuardarGasto, ctaFactura: ctaFactura, ctaPlegar: ctaPlegar, hoyDetalle: hoyDetalle,
            facNueva: facNueva, facCalc: facCalc, facForma: facForma, facRevisar: facRevisar, facEmitir: facEmitir, facRectificar: facRectificar, facRectYa: facRectYa, facLibro: facLibro,
            horSemana: horSemana, horElegirDia: horElegirDia, horEditar: horEditar, heTipo: heTipo, heCli: heCli, heBuscar: heBuscar, heDur: heDur, horGuardar: horGuardar, horAlcance: horAlcance, horCancelar: horCancelar, horDuplicar: horDuplicar, horDuplicarA: horDuplicarA, horQuitar: horQuitar, horQuitarYa: horQuitarYa, horDeshacer: horDeshacer, horDiferencias: horDiferencias, horFuente: horFuente, horFuenteYa: horFuenteYa, ctaAnularGasto: ctaAnularGasto, ctaTraerFijos: ctaTraerFijos,

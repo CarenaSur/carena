@@ -518,7 +518,7 @@ var App = (function () {
   var I = {};
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var VERSION = '0.20.1', T0 = Date.now();
+  var VERSION = '0.21.0', T0 = Date.now();
 
   // ---------- Utilidades ----------
   var memoria = {};
@@ -1260,10 +1260,10 @@ var App = (function () {
     }
     var d = ctaDelMes(c, m), pre = S.fac && S.fac.cuenta === id && S.fac.mes === m && S.fac.datos ? S.fac.datos : null;
     var fi = pre ? pre.fiscal.campos : (f.fiscales.filter(function (x) { return x.cuenta === id; })[0] || {});
-    var formas = d.cobros.map(function (r) { return r.forma; }), forma = pre ? pre.forma : formas.length ? formas[formas.length - 1] : '';
+    var previas = facDeCuenta(id).filter(function (x) { return x.tipo !== 'rectificativa' && x.forma; }), forma = pre ? pre.forma : previas.length ? previas[previas.length - 1].forma : '';
     var online = /online/i.test(c.servicio || '') || c.clientes.some(function (k) { return ctaCli(k).servicio === 'online' || (I.C[k] || {}).servicio === 'online'; });
     S.fac = { cuenta: id, mes: m, fiscalId: pre ? pre.fiscal.id : fi.id || uid('DF'), forma: forma, servicio: pre ? pre.servicio : CONCEPTOS[online ? 1 : 0] };
-    var imp = pre ? pre.total : d.cobrado > 0 ? d.cobrado : d.total, nom = c.clientes.length === 1 ? ctaNombre(c.clientes[0]) : '';
+    var imp = pre ? pre.total : d.total, nom = c.clientes.length === 1 ? ctaNombre(c.clientes[0]) : '';
     modal('<h3>Factura · ' + esc(c.nombre) + ' · ' + esc(mesTxt(m)) + '</h3><div class="sec-prop">A nombre de</div><div class="sub" style="margin:-4px 0 6px">Quien paga: puede no ser tu cliente.</div>' + FISCAL_C.map(function (k) {
         var v = fi[k[0]] || (k[0] === 'Nombre o razón social' ? nom : '');
         return '<div class="campo"><label>' + esc(k[1]) + '</label><input type="text" data-fi="' + esc(k[0]) + '" value="' + esc(v) + '"' + (k[0] === 'Email' ? ' inputmode="email"' : k[0] === 'Código postal' ? ' inputmode="numeric"' : '') + '></div>';
@@ -1363,7 +1363,7 @@ var App = (function () {
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
 
-  // ---------- Cuentas (30/11/2026): quién te paga, sesiones del mes, cobros, «A facturar» y gastos ----------
+  // ---------- Cuentas (30/11/2026; sin cobros desde 0.21.0): quién te paga, sesiones del mes, total, facturas, «A facturar» y gastos ----------
   var MESES_N = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var FORMAS = ['bizum', 'transferencia', 'efectivo'];
   function mesTxt(m) { var p = m.split('-'); return MESES_N[Number(p[1]) - 1] + ' ' + p[0]; }
@@ -1371,14 +1371,13 @@ var App = (function () {
   function eur(v) { var n = num(v); if (n === null) return '—'; return n.toLocaleString('es-ES', { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'; }
   function CT() { return S.snap && S.snap.cuentas; }
   function suma(l, f) { return l.reduce(function (a, x) { return a + (num(f(x)) || 0); }, 0); }
-  /** Lo de una cuenta en un mes: sesiones (las tuyas o las que cuenta Carena), precio, total y lo cobrado. */
+  /** Lo de una cuenta en un mes: sesiones (las tuyas o las que cuenta Carena), precio y total. Desde 0.21.0 no hay cobros: sesión registrada = hecha y cobrada. */
   function ctaDelMes(c, m) {
     var x = CT(), fila = x.meses.filter(function (r) { return r.cuenta === c.id && r.mes === m; })[0] || null;
     var auto = ctaAuto(c, m), aMano = !!(fila && fila.sesiones !== null && fila.sesiones !== undefined);
     var ses = aMano ? fila.sesiones : auto, precio = fila && fila.precio !== null && fila.precio !== undefined ? fila.precio : c.precio;
     var total = precio === null || precio === undefined ? 0 : c.tarifa === 'cuota mensual' ? precio : ses * precio;
-    var cobros = x.cobros.filter(function (r) { return r.cuenta === c.id && r.mes === m; });
-    return { fila: fila, auto: auto, aMano: aMano, sesiones: ses, precio: precio, total: total, cobros: cobros, cobrado: suma(cobros, function (r) { return r.importe; }) };
+    return { fila: fila, auto: auto, aMano: aMano, sesiones: ses, precio: precio, total: total };
   }
   function bits(n) { var k = 0; while (n) { n &= n - 1; k++; } return k; }
   /** Sesiones que cuenta Carena en el mes: días distintos con sesión hecha de alguno de sus clientes (una pareja cuenta una vez por día). */
@@ -1446,7 +1445,9 @@ var App = (function () {
     var m = S.ctaMes || (S.ctaMes = hoyIso().slice(0, 7)), dentro = m >= x.desde && m <= x.hasta;
     var filas = cuentasDelMes(m).map(function (c) { return { c: c, d: ctaDelMes(c, m) }; }), G = { activa: [], espera: [], estacional: [], baja: [] };
     filas.forEach(function (f) { G[ctaGrupo(f.c)].push(f); });
-    var total = suma(filas, function (f) { return f.d.total; }), cobrado = suma(filas, function (f) { return f.d.cobrado; });
+    var total = suma(filas, function (f) { return f.d.total; });
+    var facturada = function (cid) { return facDeCuenta(cid, m).filter(function (z) { return z.tipo !== 'rectificativa' && z.estado !== 'rectificada'; })[0] || null; };
+    var sinFac = filas.filter(function (f) { return f.d.total > 0 && !facturada(f.c.id); }).length;
     var res = x.resumen.filter(function (r) { return r.mes === m; })[0] || {}, af = res.aFacturar === undefined ? null : res.aFacturar;
     var gastos = x.gastos.filter(function (g) { return g.mes === m; }), totG = suma(gastos, function (g) { return g.importe; });
     var h = [];
@@ -1455,7 +1456,7 @@ var App = (function () {
       '<h1>' + esc(mesTxt(m).charAt(0).toUpperCase() + mesTxt(m).slice(1)) + '</h1><div class="hero-res">' + G.activa.length + (G.activa.length === 1 ? ' cuenta activa' : ' cuentas activas') + ' · ' + suma(filas, function (f) { return f.d.sesiones; }) + ' sesiones</div></div></div>');
     if (!dentro) h.push('<div class="nota a">Este mes queda fuera de lo que trae la app (de ' + esc(mesTxt(x.desde)) + ' a ' + esc(mesTxt(x.hasta)) + ').</div>');
     if (FC() && m === hoyIso().slice(0, 7) && Number(hoyIso().slice(8)) >= 25) {        // la factura de un particular se emite como tarde el último día del mes
-      var faltan = filas.filter(function (f) { return (f.d.total > 0 || f.d.cobrado > 0) && !facDeCuenta(f.c.id, m).some(function (z) { return z.tipo !== 'rectificativa' && z.estado !== 'rectificada'; }); });
+      var faltan = filas.filter(function (f) { return f.d.total > 0 && !facturada(f.c.id); });
       if (faltan.length) h.push('<div class="nota a">Te ' + (faltan.length === 1 ? 'queda 1 factura' : 'quedan ' + faltan.length + ' facturas') + ' de ' + esc(mesTxt(m)) + ' por emitir. A particulares, como tarde el ' + esc(fechaCorta(facLimite(m, false))) + '.</div>');
     }
     h.push('<div class="card"><div class="kpi">' +
@@ -1464,22 +1465,19 @@ var App = (function () {
       (FC() ? '<div>Facturado<b>' + eur(facturadoMes(m)) + '</b></div>' : '') +
       '<div>Total − a facturar<b>' + (af === null ? '—' : eur(total - af)) + '</b></div>' +
       '<div>Gastos<b>' + eur(totG) + '</b></div><div>Total − gastos<b>' + eur(total - totG) + '</b></div>' +
-      '<div>Cobrado<b>' + eur(cobrado) + '</b></div><div>Pendiente de cobro<b>' + eur(Math.max(0, total - cobrado)) + '</b></div></div></div>');
+      (FC() ? '<div>Sin factura<b>' + sinFac + (sinFac === 1 ? ' cuenta' : ' cuentas') + '</b></div>' : '') + '</div></div>');
     if (FC()) h.push((FC().emisorCompleto ? '' : '<div class="nota a">Para hacer facturas, rellena tus datos en la hoja «Datos del emisor» (Carena · Operativa): faltan ' + esc(FC().faltan.join(', ')) + '.</div>') +
       '<div style="text-align:right;margin:-4px 0 6px"><button class="enlace" onclick="App.facLibro()">' + ico('doc') + ' Libro de facturas ' + esc(m.slice(0, 4)) + ' (CSV)</button></div>');
     h.push('<div class="sec-prop" style="display:flex;justify-content:space-between;align-items:center"><span>Activos · ' + G.activa.length + '</span><button class="btn mini" onclick="App.ctaEditar(\'\')">' + ico('mas') + 'Nueva cuenta</button></div>');
     if (!G.activa.length) h.push('<div class="vacio">Sin cuentas activas.</div>');
     var tarjeta = function (f) {
-      var c = f.c, d = f.d, formas = d.cobros.map(function (r) { return r.forma; }).filter(function (v, i, l) { return v && l.indexOf(v) === i; });
-      var pend = d.total - d.cobrado, chips = [];
+      var c = f.c, d = f.d, fz = FC() ? facturada(c.id) : null, chips = [];
       if (!c.clientes.length && c.tarifa !== 'cuota mensual') chips.push('<span class="chip a">sin clientes enlazados</span>');
       if (c.provisional && c.precio === null) chips.push('<span class="chip">sin precio</span>');
-      if (d.total > 0 && d.cobrado >= d.total - 0.005) chips.push('<span class="chip v">' + ico('check') + 'cobrado</span>');
-      else if (d.cobrado > 0 && pend > 0.005) chips.push('<span class="chip o">falta ' + eur(pend) + '</span>');
-      else if (d.cobrado > 0) chips.push('<span class="chip a">cobrado ' + eur(-pend) + ' más de lo que suma el mes</span>');
+      if (fz) chips.push('<span class="chip v">' + ico('check') + 'facturada ' + esc(fz.numero) + '</span>');
       return '<button class="card cta-fila' + (c.provisional ? ' prov' : '') + '" style="display:block;width:100%;text-align:left" onclick="App.ctaAbrir(\'' + c.id + '\')"><div class="nombre" style="display:flex;justify-content:space-between;gap:8px"><span>' + esc(c.nombre) + '</span><b>' + eur(d.total) + '</b></div>' +
         '<div class="sub">' + (c.tarifa === 'cuota mensual' ? 'Cuota mensual ' + eur(d.precio) : d.sesiones + (d.sesiones === 1 ? ' sesión' : ' sesiones') + (d.aMano ? ' (a mano)' : '') + ' × ' + eur(d.precio)) +
-        (d.cobrado ? ' · cobrado ' + eur(d.cobrado) + (formas.length ? ' (' + esc(formas.join(', ')) + ')' : '') : '') + '</div>' + (chips.length ? '<div class="chips" style="margin-top:4px">' + chips.join('') + '</div>' : '') + '</button>';
+        '</div>' + (chips.length ? '<div class="chips" style="margin-top:4px">' + chips.join('') + '</div>' : '') + '</button>';
     };
     G.activa.forEach(function (f) { h.push(tarjeta(f)); });
     ['espera', 'estacional', 'baja'].forEach(function (g) {
@@ -1500,7 +1498,7 @@ var App = (function () {
   function ctaCuenta(id) { return ctaTodas().filter(function (c) { return c.id === id; })[0] || null; }
   function ctaAbrir(id) {
     var c = ctaCuenta(id); if (!c) return;
-    var m = S.ctaMes, d = ctaDelMes(c, m), pend = Math.max(0, d.total - d.cobrado);
+    var m = S.ctaMes, d = ctaDelMes(c, m);
     S.cta = { id: id, forma: '' };
     var h = '<h3>' + esc(c.nombre) + '</h3><div class="sub">' + esc(mesTxt(m)) + ' · ' + (c.clientes.length ? esc(c.clientes.map(ctaNombre).join(' y ')) : 'sin clientes enlazados') + ' · ' + esc(c.tarifa) + (c.precio !== null ? ' ' + eur(c.precio) : '') + ' · ' + GRUPO_TXT[ctaGrupo(c)].toLowerCase() + (c.estado === 'auto' ? ' (según sus clientes)' : '') + '</div>' +
       (c.provisional ? '<div class="nota n">Aún no está en tus hojas: se crea al guardar algo en ella.</div>' : '');
@@ -1508,17 +1506,12 @@ var App = (function () {
       '<div class="sub" style="margin-top:4px">Carena cuenta ' + d.auto + ' de lo registrado' + (c.clientes.length > 1 ? ' (en pareja, una por día)' : '') + '. Déjalo vacío para usar ese número.</div></div>';
     h += '<div class="campo"><label for="cta-pre">Precio este mes (IVA incluido)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="cta-pre" value="' + (d.fila && d.fila.precio !== null && d.fila.precio !== undefined ? esc(String(d.fila.precio)) : '') + '" placeholder="' + (c.precio === null ? '' : esc(String(c.precio))) + ' (el de la cuenta)"></div>' +
       '<div class="acciones" style="margin:6px 0 0"><button class="btn mini pri" onclick="App.ctaGuardarMes()">Guardar sesiones y precio</button><button class="btn mini" onclick="App.ctaEditar(\'' + c.id + '\')">Editar la cuenta</button></div>';
-    h += '<div class="sec-prop">Cobros · ' + eur(d.cobrado) + ' de ' + eur(d.total) + '</div>' + (d.cobros.length ? '<table class="tabla" style="width:100%">' + d.cobros.map(function (r) {
-      return '<tr><td>' + esc(r.fecha ? fechaCorta(r.fecha) : '') + '</td><td>' + esc(r.forma) + (r.notas ? '<div class="sub">' + esc(r.notas) + '</div>' : '') + '</td><td style="text-align:right">' + eur(r.importe) + '</td><td style="text-align:right"><button class="btn mini" onclick="App.ctaAnularCobro(\'' + r.id + '\')">Anular</button></td></tr>';
-    }).join('') + '</table>' : '<div class="sub">Sin cobros este mes.</div>');
-    h += '<div class="campo"><label>Apuntar cobro</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="number" inputmode="decimal" min="0" step="0.01" id="cob-imp" value="' + (pend ? esc(String(Math.round(pend * 100) / 100)) : '') + '" placeholder="Importe" style="flex:1;min-width:110px">' +
-      '<input type="date" id="cob-fecha" value="' + hoyIso() + '" style="flex:1;min-width:140px"></div><div class="opciones" id="cob-forma" style="margin-top:8px">' + FORMAS.map(function (f, i) { return '<button class="op" onclick="App.ctaFormaCobro(' + i + ')">' + esc(f.charAt(0).toUpperCase() + f.slice(1)) + '</button>'; }).join('') + '</div>' +
-      '<input type="text" id="cob-nota" placeholder="Nota (opcional)" style="margin-top:8px"></div>';
+    h += '<div class="cta-total" style="display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 4px"><span class="sub">Total del mes' + (c.tarifa === 'cuota mensual' ? ' (cuota)' : ' · ' + d.sesiones + (d.sesiones === 1 ? ' sesión' : ' sesiones') + ' × ' + eur(d.precio)) + '</span><b style="font-size:1.15em">' + eur(d.total) + '</b></div>' +
+      '<div class="sub" style="margin-bottom:4px">Cada sesión registrada como hecha cuenta como cobrada; las canceladas no suman.</div>';
     h += htmlFacturasCuenta(c, m);
-    h += '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cerrar</button><button class="btn pri" id="cob-ok" disabled onclick="App.ctaCobrar()">Apuntar cobro</button></div>';
+    h += '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cerrar</button></div>';
     modal(h);
   }
-  function ctaFormaCobro(i) { S.cta.forma = FORMAS[i]; [].forEach.call(document.querySelectorAll('#cob-forma .op'), function (b, k) { b.classList.toggle('on', k === i); }); $('cob-ok').disabled = false; }
   function ctaGuardarMes() {
     var c = ctaCuenta(S.cta.id), d = { accion: 'mes', cuenta: c.id, mes: S.ctaMes };
     var ses = $('cta-ses') ? val('cta-ses') : null, pre = val('cta-pre');
@@ -1527,19 +1520,6 @@ var App = (function () {
     d.precio = pre === '' ? '' : num(pre);
     ctaAsegurar(c); hacer('cuentas', d); toast('Guardado' + (enLinea() ? '' : ' · se sube en cuanto haya red')); ctaAbrir(c.id); pintarCuentasSiToca();
   }
-  function ctaCobrar() {
-    var c = ctaCuenta(S.cta.id), imp = num(val('cob-imp')), fecha = val('cob-fecha');
-    if (!(imp > 0)) { toast('Pon el importe'); return; }
-    if (!S.cta.forma) { toast('Elige cómo te ha pagado'); return; }
-    ctaAsegurar(c);
-    hacer('cuentas', { accion: 'cobro', id: uid('COB'), cuenta: c.id, mes: S.ctaMes, fecha: /^\d{4}-\d\d-\d\d$/.test(fecha) ? fecha : hoyIso(), importe: imp, forma: S.cta.forma, notas: val('cob-nota') });
-    toast('Cobro apuntado: ' + eur(imp) + ' · ' + S.cta.forma); ctaAbrir(c.id); pintarCuentasSiToca();
-  }
-  function ctaAnularCobro(id) {
-    var id0 = S.cta.id;
-    modal('<h3>Anular el cobro</h3><div class="sub">Queda en tus hojas como anulado (no se borra) y deja de contar.</div><div class="pie-modal"><button class="btn" onclick="App.ctaAbrir(\'' + id0 + '\')">Volver</button><button class="btn peligro" onclick="App.ctaAnularCobroYa(\'' + id + '\')">Anular</button></div>');
-  }
-  function ctaAnularCobroYa(id) { hacer('cuentas', { accion: 'cobro', id: id, anular: true }); toast('Cobro anulado'); ctaAbrir(S.cta.id); pintarCuentasSiToca(); }
   function pintarCuentasSiToca() { if (S.vista === 'cuentas') pintarCuentas(); }
   function ctaEditar(id) {
     var c = id ? ctaCuenta(id) : null, enOtra = {};
@@ -4136,7 +4116,7 @@ var App = (function () {
   }
   document.addEventListener('DOMContentLoaded', arrancar);
 
-  return { facConcepto: facConcepto, ctaNifAviso: ctaNifAviso, ctaDatosFac: ctaDatosFac, ctaGuardarDatosFac: ctaGuardarDatosFac, completarAlta: completarAlta, noEmpieza: noEmpieza, noEmpiezaYa: noEmpiezaYa, altaCuando: altaCuando, ctaMes: ctaMes, ctaAbrir: ctaAbrir, ctaFormaCobro: ctaFormaCobro, ctaGuardarMes: ctaGuardarMes, ctaCobrar: ctaCobrar, ctaAnularCobro: ctaAnularCobro, ctaAnularCobroYa: ctaAnularCobroYa,
+  return { facConcepto: facConcepto, ctaNifAviso: ctaNifAviso, ctaDatosFac: ctaDatosFac, ctaGuardarDatosFac: ctaGuardarDatosFac, completarAlta: completarAlta, noEmpieza: noEmpieza, noEmpiezaYa: noEmpiezaYa, altaCuando: altaCuando, ctaMes: ctaMes, ctaAbrir: ctaAbrir, ctaGuardarMes: ctaGuardarMes, 
            ctaEditar: ctaEditar, ctaGuardarCuenta: ctaGuardarCuenta, ctaAFacturar: ctaAFacturar, ctaGuardarAF: ctaGuardarAF, ctaGasto: ctaGasto, ctaGuardarGasto: ctaGuardarGasto, ctaFactura: ctaFactura, ctaPlegar: ctaPlegar, hoyDetalle: hoyDetalle,
            facNueva: facNueva, facCalc: facCalc, facForma: facForma, facRevisar: facRevisar, facEmitir: facEmitir, facRectificar: facRectificar, facRectYa: facRectYa, facLibro: facLibro,
            horSemana: horSemana, horElegirDia: horElegirDia, horEditar: horEditar, heTipo: heTipo, heCli: heCli, heBuscar: heBuscar, heDur: heDur, horGuardar: horGuardar, horAlcance: horAlcance, horCancelar: horCancelar, horDuplicar: horDuplicar, horDuplicarA: horDuplicarA, horQuitar: horQuitar, horQuitarYa: horQuitarYa, horDeshacer: horDeshacer, horDiferencias: horDiferencias, horFuente: horFuente, horFuenteYa: horFuenteYa, ctaAnularGasto: ctaAnularGasto, ctaTraerFijos: ctaTraerFijos,

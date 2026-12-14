@@ -523,7 +523,7 @@ label.casilla>span{flex:1;min-width:0;line-height:1.35}
 /* Carena · app instalable. Sustituye a google.script.run: las mismas llamadas viajan por HTTPS a la puerta de Carena
    con la llave de este dispositivo. Sin llave, pide el código de vincular. La llave no sale nunca en una dirección. */
 (function () {
-  var API = 'https://script.google.com/macros/s/AKfycbxtLs2MiSr52HQPnSsGSvvdAmWpP6Dtfc5g6NQlk-DboxpCTOpl31e71q6lfHcmJ_KL/exec', KT = 'carena.llave.v1', KN = 'carena.dispositivo.v1', VERSION = '0.20.0';
+  var API = 'https://script.google.com/macros/s/AKfycbxtLs2MiSr52HQPnSsGSvvdAmWpP6Dtfc5g6NQlk-DboxpCTOpl31e71q6lfHcmJ_KL/exec', KT = 'carena.llave.v1', KN = 'carena.dispositivo.v1', VERSION = '0.20.1';
   function leer(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function poner(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   function pedir(cuerpo) {
@@ -636,7 +636,7 @@ var App = (function () {
   var I = {};
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var VERSION = '0.20.0', T0 = Date.now();
+  var VERSION = '0.20.1', T0 = Date.now();
 
   // ---------- Utilidades ----------
   var memoria = {};
@@ -1434,7 +1434,7 @@ var App = (function () {
       '<table class="tabla" style="width:100%;margin-top:8px"><tr><td>' + esc(ser) + ' · ' + esc(mesTxt(F.mes)) + '</td><td style="text-align:right">' + eur(x.base) + '</td></tr><tr><td>IVA ' + x.iva + ' %</td><td style="text-align:right">' + eur(x.cuota) + '</td></tr>' +
       '<tr><td><b>Total</b></td><td style="text-align:right"><b>' + eur(t) + '</b></td></tr></table><div class="sub" style="margin-top:6px">Fecha ' + esc(fechaCorta(fecha)) + ' · ' + esc(F.forma) + '</div>' +
       (tarde ? '<div class="nota r">Fuera de plazo: ' + (emp ? 'para una empresa o profesional' : 'para un particular') + ', la factura de ' + esc(mesTxt(F.mes)) + ' debía emitirse como tarde el ' + esc(fechaCorta(lim)) + '. Puedes emitirla igualmente; coméntalo con tu gestoría.</div>' : '') +
-      '<div class="nota a">El número lo pone Carena al emitir (serie ' + esc(FC().serie) + ', con el mes y el año). Una factura emitida no se puede cambiar ni borrar: si algo está mal, se rectifica.</div>' +
+      '<div class="nota a">El número lo pone Carena al emitir: ' + esc(FC().serie) + '-año-número, seguido y sin huecos dentro del año (F-2026-010, F-2026-011…; desde 2027, F-2027-0001). Una factura emitida no se puede cambiar ni borrar: si algo está mal, se rectifica.</div>' +
       '<div class="pie-modal"><button class="btn" onclick="App.facNueva(\'' + F.cuenta + '\')">Volver</button><button class="btn pri" id="fa-ok" onclick="App.facEmitir()">Emitir</button></div>');
   }
   function facLlamar(datos) {

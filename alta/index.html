@@ -46,8 +46,10 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .escala button.on{background:var(--grafito);color:var(--cal);border-color:var(--grafito)}
 .extremos{display:flex;justify-content:space-between;font-size:12px;color:var(--sec);margin-top:4px}
 .doc{max-height:58vh;overflow:auto;border:1px solid var(--piedra-cl);border-radius:12px;padding:6px 16px;background:var(--blanco);font-size:15px}
-.doc h1{font-size:24px}.doc table{border-collapse:collapse;width:100%;font-size:14px}.doc th,.doc td{border:1px solid var(--piedra-cl);padding:6px;text-align:left;vertical-align:top}
-.doc th{width:34%;background:#f6f3ec}
+.doc h1{font-size:24px}.doc:not(.serv) table{border-collapse:collapse;width:100%;font-size:14px}.doc:not(.serv) th,.doc:not(.serv) td{border:1px solid var(--piedra-cl);padding:6px;text-align:left;vertical-align:top}
+.doc:not(.serv) th{width:34%;background:#f6f3ec}
+.doc.serv{max-height:none;overflow:visible;font-family:Arial,Helvetica,sans-serif;font-size:9.5pt;padding:14px 12px;zoom:1.1;overflow-wrap:anywhere}
+@media (min-width:640px){.doc.serv{padding:20px 22px;zoom:1.15}}
 .doc .casilla{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--albero-cl);border-radius:10px;margin:10px 0;background:#fbf7ee}
 .doc .casilla input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--albero)}
 .doc .hueco-firma{color:var(--sec);font-style:italic}.doc .falta{color:var(--rojo)}
@@ -142,24 +144,30 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
   function cabecera(titulo, sub) { return '<h1>' + esc(titulo) + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : ''); }
 
   function pDatos() {
-    var d = B.datos || {}, em = d.emergencia || {}, alta = V.tipo === 'alta';
+    var d = B.datos || {}, em = d.emergencia || {}, mr = d.menor || {}, alta = V.tipo === 'alta';
     var intro = PASO === 0 ? (alta ? 'Hola' + (d.nombre ? ', ' + esc(d.nombre.split(' ')[0]) : '') + '. ' + esc(V.entrenador || 'Tu entrenador') + ' te ha enviado tu alta. Son seis pasos, unos 15 minutos. Se guarda al pasar de paso: puedes cerrar y seguir con este mismo enlace hasta el ' + esc(fecha(V.caduca)) + '.'
-      : 'Hola, ' + esc((d.nombre || '').split(' ')[0]) + '. Son los documentos nuevos del servicio para leer y firmar. Tardarás unos 5 minutos.') : '';
+      : 'Hola, ' + esc((d.nombre || '').split(' ')[0]) + '. Es el documento del servicio, para leer y firmar. Tardarás unos 5 minutos.') : '';
     pantalla(cabecera(NOMBRES.datos, intro) +
       '<div class="card">' + (alta ? '<label class="campo"><span>Nombre y apellidos</span><input type="text" id="d-nombre" autocomplete="name" value="' + esc(d.nombre) + '"></label>' +
-        '<div class="dos"><label class="campo"><span>Fecha de nacimiento</span><input type="date" id="d-nac" value="' + esc(d.nacimiento) + '"></label>' +
-        '<label class="campo"><span>Sexo</span><select id="d-sexo"><option value="">—</option><option' + (d.sexo === 'mujer' ? ' selected' : '') + '>mujer</option><option' + (d.sexo === 'hombre' ? ' selected' : '') + '>hombre</option></select></label></div>'
+        '<label class="campo"><span>Sexo</span><select id="d-sexo"><option value="">—</option><option' + (d.sexo === 'mujer' ? ' selected' : '') + '>mujer</option><option' + (d.sexo === 'hombre' ? ' selected' : '') + '>hombre</option></select></label>'
         : '<p><b>' + esc(d.nombre) + '</b></p>') +
+      '<div class="dos"><label class="campo"><span>DNI o NIE</span><input type="text" id="d-dni" autocomplete="off" value="' + esc(d.dni) + '"></label>' +
+      '<label class="campo"><span>Fecha de nacimiento</span><input type="date" id="d-nac" value="' + esc(d.nacimiento) + '"></label></div>' + opc('checkbox', 'ext', 'ext', 'Es un documento extranjero', d.extranjero === true) +
       '<div class="dos"><label class="campo"><span>Teléfono</span><input type="tel" id="d-tel" autocomplete="tel" value="' + esc(d.telefono) + '"></label>' +
       '<label class="campo"><span>Correo (te llega aquí la copia firmada)</span><input type="email" id="d-email" autocomplete="email" value="' + esc(d.email) + '"></label></div>' +
-      '<label class="campo"><span>Dirección de las sesiones' + (alta ? '' : ' (si ha cambiado)') + '</span><input type="text" id="d-dir" autocomplete="street-address" value="' + esc(d.direccion) + '"></label></div>' +
+      '<label class="campo"><span>Domicilio (donde se hacen las sesiones, si son en casa)</span><input type="text" id="d-dir" autocomplete="street-address" value="' + esc(d.direccion) + '"></label></div>' +
       '<h2>Contacto de emergencia</h2><p class="sub">A quién llamar si te pasa algo durante una sesión. Es obligatorio.</p><div class="card">' +
       '<div class="dos"><label class="campo"><span>Nombre</span><input type="text" id="e-nombre" value="' + esc(em.nombre) + '"></label>' +
       '<label class="campo"><span>Relación (hija, pareja…)</span><input type="text" id="e-rel" value="' + esc(em.relacion) + '"></label></div>' +
-      '<label class="campo"><span>Teléfono</span><input type="tel" id="e-tel" value="' + esc(em.telefono) + '"></label></div>' + pie());
+      '<label class="campo"><span>Teléfono</span><input type="tel" id="e-tel" value="' + esc(em.telefono) + '"></label></div>' +
+      '<div id="menor"' + (edad(d.nacimiento) !== null && edad(d.nacimiento) < 18 ? '' : ' class="oculto"') + '><h2>Es menor de edad</h2><p class="sub">Firma su padre, madre o representante legal. Escribe aquí sus datos.</p><div class="card">' +
+      '<label class="campo"><span>Nombre y apellidos</span><input type="text" id="m-nombre" value="' + esc(mr.nombre) + '"></label><div class="dos"><label class="campo"><span>DNI o NIE</span><input type="text" id="m-dni" value="' + esc(mr.dni) + '"></label>' +
+      '<label class="campo"><span>Relación (madre, padre, tutor…)</span><input type="text" id="m-rel" value="' + esc(mr.relacion) + '"></label></div></div></div>' + pie());
+    $('d-nac').onchange = function () { var e = edad(val('d-nac')); $('menor').classList.toggle('oculto', e === null || e >= 18); };
     enlazarPie(function () {
-      var x = { nombre: alta ? val('d-nombre') : d.nombre, nacimiento: alta ? val('d-nac') : '', sexo: alta ? val('d-sexo') : '', telefono: val('d-tel'), email: val('d-email'),
+      var x = { nombre: alta ? val('d-nombre') : d.nombre, nacimiento: val('d-nac'), dni: val('d-dni'), extranjero: marcados('ext').length > 0, sexo: alta ? val('d-sexo') : '', telefono: val('d-tel'), email: val('d-email'),
                 direccion: val('d-dir'), emergencia: { nombre: val('e-nombre'), relacion: val('e-rel'), telefono: val('e-tel') } };
+      var ed = edad(x.nacimiento); if (ed !== null && ed < 18) x.menor = { nombre: val('m-nombre'), dni: val('m-dni'), relacion: val('m-rel') };
       return llamar('guardar', { paso: 'datos', datos: x }).then(function (r) {
         B.datos = x; B.pasos.datos = true; if (r.firmaBorrada) { B.firma = null; delete B.pasos.documentos; }
         return llamar('abrir').then(function (v) { V.documentos = v.documentos; });          // los documentos llevan tu nombre y tu contacto
@@ -170,15 +178,15 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
   var FIRMA = { trazos: 0 };
   function pDocumentos() {
     var f = B.firma;
-    pantalla(cabecera(NOMBRES.documentos, 'Léelos con calma. Las casillas marcadas como obligatorias hacen falta para el servicio; las demás son tuyas: marca solo las que quieras. Al final firmas una vez con el dedo.') +
+    pantalla(cabecera(NOMBRES.documentos, 'Léelo con calma. La casilla de los datos de salud hace falta para el servicio; las demás son opcionales: marca solo las que quieras, y lo que dejes sin marcar queda como «no». Al final firmas una vez con el dedo.') +
       V.documentos.map(function (d, i) {
-        return '<h2 class="sub" style="font-size:14px;font-weight:500">Documento ' + (i + 1) + ' de ' + V.documentos.length + '</h2><div class="doc" data-doc="' + esc(d.id) + '">' + d.html + '</div>';
+        return (V.documentos.length > 1 ? '<h2 class="sub" style="font-size:14px;font-weight:500">Documento ' + (i + 1) + ' de ' + V.documentos.length + '</h2>' : '') + '<div class="doc' + (d.serv ? ' serv' : '') + '" data-doc="' + esc(d.id) + '">' + d.html + '</div>';
       }).join('') +
       '<h2>Firma</h2><div class="card">' + (f ? '<div class="nota v">Ya firmaste el ' + esc(fechaHora(f.fecha)) + '. Si cambias alguna casilla, vuelve a firmar.</div>' : '') +
-      '<label class="campo"><span>Escribe tu nombre completo</span><input type="text" id="f-nombre" value="' + esc(f ? f.nombreEscrito : '') + '" autocomplete="name"></label>' +
+      '<label class="campo"><span>' + (B.datos && B.datos.menor ? 'Nombre completo de quien firma (padre, madre o representante)' : 'Escribe tu nombre completo') + '</span><input type="text" id="f-nombre" value="' + esc(f ? f.nombreEscrito : '') + '" autocomplete="name"></label>' +
       '<div class="campo"><span style="display:block;font-size:14px;font-weight:500;margin-bottom:5px">Firma aquí con el dedo</span><div class="firma-caja"><canvas id="lienzo" aria-label="Zona para firmar"></canvas><div class="guia"></div><div class="vacia" id="vacia">Firma aquí</div></div>' +
       '<div class="botones"><button class="btn mini" id="borrar">Borrar la firma</button></div></div>' +
-      '<p class="sub" style="margin-top:12px">Al firmar aceptas los documentos de arriba con las casillas que has marcado. Se guarda la fecha y la hora, y recibirás una copia en PDF.</p></div>' +
+      '<p class="sub" style="margin-top:12px">Al firmar aceptas el documento de arriba con las casillas que has marcado. Se guarda la fecha y la hora, y recibirás una copia en PDF.</p></div>' +
       pie(null, 'Firmar y seguir'));
     // Casillas interactivas dentro de cada documento
     V.documentos.forEach(function (d) {
@@ -219,8 +227,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { c.addEventListener(t, function () { dib = false; }); });
     $('borrar').onclick = limpiar;
     FIRMA.png = function () {                                   // a 600 px de ancho como mucho: pesa poco y se ve bien en el PDF
-      var w = Math.min(600, c.width), hh = Math.round(c.height * w / c.width), o = document.createElement('canvas'); o.width = w; o.height = hh;
-      var x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, hh); x.drawImage(c, 0, 0, w, hh); return o.toDataURL('image/png');
+var w = 660, hh = 240, o = document.createElement('canvas'), k = Math.min(w / c.width, hh / c.height); o.width = w; o.height = hh;
+      var x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, hh); x.drawImage(c, 0, (hh - c.height * k) / 2, c.width * k, c.height * k); return o.toDataURL('image/png');
     };
     tam(); window.addEventListener('resize', function () { if (!FIRMA.trazos) tam(); });
   }

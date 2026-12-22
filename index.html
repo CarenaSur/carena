@@ -129,6 +129,19 @@ textarea{min-height:70px;resize:vertical}
 .lista-ej label.item{padding:10px 12px;border-top:1px solid var(--piedra-cl);cursor:pointer}.lista-ej label.item:first-child{border-top:0}
 .cta-fila .nombre b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .cta-fila.prov{border-style:dashed}
+.fir{position:fixed;inset:0;z-index:70;background:var(--cal);overflow:auto;-webkit-overflow-scrolling:touch}
+.fir-on,.fir-on body{overflow:hidden}
+.fir-cab{position:sticky;top:0;z-index:2;background:var(--grafito);color:#F7F5F0;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
+.fir-cab b{flex:1;font-weight:600;font-size:17px}.fir-cab .btn{background:rgba(247,245,240,.14);color:#F7F5F0}.fir-cab .btn.seg{background:var(--rojo-bg);color:var(--rojo)}
+.fir-int{max-width:820px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
+.fir-int h1{font-family:"Cormorant Garamond",Georgia,serif;font-size:30px;font-weight:600;margin:6px 0 4px}
+.fir-doc{background:var(--blanco);border:1px solid var(--piedra);border-radius:14px;padding:22px 24px;font-family:Arial,Helvetica,sans-serif;font-size:9.5pt;zoom:1.18}
+.fir-doc .casilla{margin:8px 0;align-items:flex-start;border-color:var(--albero-cl);background:#fbf7ee;line-height:1.45;cursor:pointer}.fir-doc .casilla>span:first-of-type{flex:1}.fir-doc .casilla>.chip{flex:none!important}
+@media(max-width:600px){.fir-doc{padding:14px 12px;zoom:1.08;overflow-wrap:anywhere}}
+.fir-caja{position:relative;border:2px dashed var(--piedra);border-radius:12px;background:var(--blanco);touch-action:none;max-width:560px}
+.fir-caja canvas{display:block;width:100%;height:200px;border-radius:12px;touch-action:none}
+.fir-guia{position:absolute;left:16px;right:16px;bottom:44px;border-top:1px solid var(--piedra-cl);pointer-events:none}
+.fir-vacia{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sec);pointer-events:none}.fir-vacia[hidden]{display:none}
 .hg-top{margin:2px 0 8px}.hg-nota{margin-bottom:10px}
 .hg-cab{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:4px 0 10px}.hg-nav{display:flex;gap:6px;align-items:center}
 .hg-titulo{font-family:"Cormorant Garamond",Georgia,serif;font-size:26px;font-weight:600;line-height:1.1}.hg-titulo .sub{font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:400}
@@ -523,7 +536,7 @@ label.casilla>span{flex:1;min-width:0;line-height:1.35}
 /* Carena · app instalable. Sustituye a google.script.run: las mismas llamadas viajan por HTTPS a la puerta de Carena
    con la llave de este dispositivo. Sin llave, pide el código de vincular. La llave no sale nunca en una dirección. */
 (function () {
-  var API = 'https://script.google.com/macros/s/AKfycbxtLs2MiSr52HQPnSsGSvvdAmWpP6Dtfc5g6NQlk-DboxpCTOpl31e71q6lfHcmJ_KL/exec', KT = 'carena.llave.v1', KN = 'carena.dispositivo.v1', VERSION = '0.21.0';
+  var API = 'https://script.google.com/macros/s/AKfycbxtLs2MiSr52HQPnSsGSvvdAmWpP6Dtfc5g6NQlk-DboxpCTOpl31e71q6lfHcmJ_KL/exec', KT = 'carena.llave.v1', KN = 'carena.dispositivo.v1', VERSION = '0.22.0';
   function leer(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function poner(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
   function pedir(cuerpo) {
@@ -636,7 +649,7 @@ var App = (function () {
   var I = {};
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var VERSION = '0.21.0', T0 = Date.now();
+  var VERSION = '0.22.0', T0 = Date.now();
 
   // ---------- Utilidades ----------
   var memoria = {};
@@ -787,7 +800,7 @@ var App = (function () {
       var fallos = [], hist = leer(K.hist, []);
       S.cola = S.cola.filter(function (o) {
         var r = res && res[o.id]; if (!r) return true;
-        if (r.ok) { alGuardar(o, r); hist.push({ id: o.id, tipo: o.tipo, creado: o.creado, datos: o.tipo === 'cerrarSesion' ? null : o.datos }); return false; }
+        if (r.ok) { alGuardar(o, r); hist.push({ id: o.id, tipo: o.tipo, creado: o.creado, datos: o.tipo === 'cerrarSesion' ? null : o.tipo === 'firmaDocs' ? Object.assign({}, o.datos, { pdf: r.pdf || '', firma: { fecha: o.datos.firma.fecha, hora: o.datos.firma.hora } }) : o.datos }); return false; }
         o.error = r.error; fallos.push(r.error); return true;
       });
       var corte = Date.now() - 3 * 864e5;
@@ -808,6 +821,10 @@ var App = (function () {
       if (r.revisar && r.revisar.length) toast('Pasan a «revisar»: ' + r.revisar.map(nombreEj).join(', '));
     }
     if (op.tipo === 'visita' && r.horario) toast('Horario: ' + r.horario);
+    if (op.tipo === 'firmaDocs') {
+      (S.snap.documentos || []).forEach(function (x) { if (x.id === 'local-' + op.id) x.archivo = r.pdf || ''; }); guardar(K.snap, S.snap); indexar(); if (S.vista === 'cliente' && !$('fir') && !$('capa').firstChild) pintar();
+      toast('Documento de ' + nombreCorto(op.datos.cliente) + ' guardado' + (r.repetida ? '' : r.correo ? ' y copia enviada por correo' : r.sinCorreo ? ' · sin correo: mándale tú la copia' : ' · no se pudo enviar el correo: mándale tú la copia'));
+    }
     if (op.tipo === 'manana' && r.propuesta) toast('Dos pruebas buenas: tienes la propuesta de «tolerado» en Pendientes');
   }
   function describirOp(o) {
@@ -826,6 +843,7 @@ var App = (function () {
     if (o.tipo === 'encargo') return (d.enfoque || d.formato ? 'Encargo · ' : 'Encargo quitado · ') + nombreCorto(d.cliente) + ' · ' + fechaCorta(d.fecha);
     if (o.tipo === 'cuentas') return ({ cuenta: 'Cuenta', mes: 'Sesiones y precio', resumen: 'A facturar', cobro: d.anular ? 'Cobro anulado' : 'Cobro', gasto: d.anular ? 'Gasto anulado' : 'Gasto', fiscal: 'Datos de facturación' }[d.accion] || 'Cuentas') + ' · ' + (d.id && /^CTA-/.test(d.id) ? d.id : d.cuenta || d.mes || d.concepto || '') + (d.campos && d.campos['Nombre'] ? ' (' + d.campos['Nombre'] + ')' : '');
     if (o.tipo === 'horario') return d.accion === 'fuente' ? 'Fuente de la agenda · ' + d.fuente : d.accion === 'bloque' ? 'Horario · semana tipo ' + d.id : 'Horario · ' + (d.anular ? 'deshacer un cambio' : (d.tipo || '') + ' el ' + fechaCorta(d.fecha || ''));
+    if (o.tipo === 'firmaDocs') return 'Firma de documentos · ' + nombreCli(d.cliente);
     if (o.tipo === 'consentimiento') return 'Documentos firmados · ' + (d.items || []).length + ' cliente' + ((d.items || []).length > 1 ? 's' : '');
     return o.tipo;
   }
@@ -838,7 +856,7 @@ var App = (function () {
     'Límites': { 'Tipo': 'tipo', 'Valor': 'valor', 'Unidad': 'unidad', 'Mano': 'mano', 'Tipo de carga': 'tipoCarga', 'Estado': 'estado', 'Motivo': 'motivo', 'Origen': 'origen', 'Vigente desde': 'desde', 'Revisar el': 'revisar' },
     'Tolerancia': { 'Ejercicio': 'ejercicio', 'Condición': 'condicion', 'Estado': 'estado', 'Volver a probar el': 'volver', 'Notas': 'notas', 'Propuesta': 'propuesta', 'Pruebas buenas': 'buenas', 'Desde': 'desde' },
     'Ejercicios': { 'Vídeo': 'video', 'Nombre': 'nombre', 'Abreviatura': 'abrev', 'Patrón': 'patron', 'Tipo': 'tipo', 'Posición': 'posicion', 'Material': 'material', 'Alternativas': 'alternativas', 'Unilateral': 'unilateral', 'Nivel': 'nivel', 'Impacto': 'impacto', 'Muñeca': 'muneca', 'Agarre': 'agarre', 'Por encima de la cabeza': 'oh', 'Flexión de columna con carga': 'flexion', 'Presión intraabdominal': 'pia', 'Equilibrio': 'equilibrio', 'Ruido': 'ruido', 'Espacio': 'espacio', 'Dosis típica': 'dosis', 'Consignas': 'consignas', 'Estado': 'estado', 'Notas': 'notas' },
-    'Clientes': { 'Nombre': 'nombre', 'Estado': 'estado', 'Fecha de nacimiento': 'nacimiento', 'Sexo': 'sexo', 'Teléfono': 'telefono', 'Email': 'email', 'Sesiones por semana': 'sesionesSemana', 'Pareja': 'pareja', 'Horario': 'horario', 'Objetivos': 'objetivos', 'Consentimiento firmado': 'consentimiento', 'Notas': 'notas', 'Fecha de alta': 'alta' }
+    'Clientes': { 'Nombre': 'nombre', 'Estado': 'estado', 'Fecha de nacimiento': 'nacimiento', 'Sexo': 'sexo', 'Teléfono': 'telefono', 'Email': 'email', 'Sesiones por semana': 'sesionesSemana', 'Pareja': 'pareja', 'Horario': 'horario', 'Objetivos': 'objetivos', 'Consentimiento firmado': 'consentimiento', 'Notas': 'notas', 'Fecha de alta': 'alta', 'DNI/NIE': 'dni' }
   };
   var TABLA_SNAP = { 'Condiciones': 'condiciones', 'Límites': 'limites', 'Tolerancia': 'tolerancia' };
   function aplicarLocal(op) {
@@ -969,6 +987,7 @@ var App = (function () {
       s.valoraciones[d.cliente.id] = s.valoraciones[d.cliente.id] || { ultima: null, anteriores: [], semanas: 0, toca: '' };
     }
     else if (op.tipo === 'visita') (s.agenda || []).forEach(function (a) { if ((d.ids || []).indexOf(a.id) >= 0) { a.resultado = d.resultado || ''; a.motivo = d.resultado ? d.motivo || '' : ''; } });
+    else if (op.tipo === 'firmaDocs') firLocal(op, s);
     else if (op.tipo === 'consentimiento') (d.items || []).forEach(function (it, k) {
       (d.tipos || ['consentimiento informado']).forEach(function (tipo, j) {
         var id = 'local-' + op.id + '-' + k + '-' + j;
@@ -1335,12 +1354,14 @@ var App = (function () {
         '<div class="acciones" style="margin:0"><button class="btn mini" onclick="App.ctaDatosFac(\'' + k.id + '\',\'' + cid + '\')">' + ico('lapiz') + (fi ? 'Editar' : 'Rellenar') + '</button></div></div>';
     }).join('') + '<div class="sub" style="margin-top:6px">A nombre de quien paga: puede no ser tu cliente. Salen ya puestos al hacer la factura.</div></div>';
   }
+  /** DNI de la ficha, solo si la cuenta es de un único cliente (quien paga puede ser otro: se puede cambiar). */
+  function dniDe(c) { return c && c.clientes.length === 1 ? (I.C[c.clientes[0]] || {}).dni || '' : ''; }
   function ctaDatosFac(id, cli) {
     var c = ctaCuenta(id), fi = ctaFiscal(id) || {}, nom = c && c.clientes.length === 1 && !fi.id ? ctaNombre(c.clientes[0]) : '';
     if (!c) return;
     S.ctaFi = { cuenta: id, id: fi.id || uid('DF'), cli: cli || '' };
     modal('<h3>Datos de facturación · ' + esc(c.nombre) + '</h3><div class="sub">A nombre de quien paga: puede no ser tu cliente (un familiar, una empresa). Salen ya puestos al hacer la factura.</div>' + FISCAL_C.map(function (k) {
-        var v = fi[k[0]] || (k[0] === 'Nombre o razón social' ? nom : '');
+        var v = fi[k[0]] || (k[0] === 'Nombre o razón social' ? nom : k[0] === 'NIF' && !fi.id ? dniDe(c) : '');
         return '<div class="campo"><label>' + esc(k[1]) + '</label><input type="text" data-cf="' + esc(k[0]) + '" value="' + esc(v) + '"' + (k[0] === 'Email' ? ' inputmode="email"' : k[0] === 'Código postal' ? ' inputmode="numeric"' : '') +
           (k[0] === 'NIF' ? ' oninput="App.ctaNifAviso(this)"><div class="sub" id="cf-nif-aviso" style="margin-top:4px;color:var(--rojo)"></div></div>' : '></div>');
       }).join('') + '<div class="pie-modal"><button class="btn" onclick="' + (cli ? 'App.cerrarModal()' : 'App.ctaAbrir(\'' + id + '\')') + '">Cancelar</button><button class="btn pri" onclick="App.ctaGuardarDatosFac()">Guardar</button></div>');
@@ -1383,7 +1404,7 @@ var App = (function () {
     S.fac = { cuenta: id, mes: m, fiscalId: pre ? pre.fiscal.id : fi.id || uid('DF'), forma: forma, servicio: pre ? pre.servicio : CONCEPTOS[online ? 1 : 0] };
     var imp = pre ? pre.total : d.total, nom = c.clientes.length === 1 ? ctaNombre(c.clientes[0]) : '';
     modal('<h3>Factura · ' + esc(c.nombre) + ' · ' + esc(mesTxt(m)) + '</h3><div class="sec-prop">A nombre de</div><div class="sub" style="margin:-4px 0 6px">Quien paga: puede no ser tu cliente.</div>' + FISCAL_C.map(function (k) {
-        var v = fi[k[0]] || (k[0] === 'Nombre o razón social' ? nom : '');
+        var v = fi[k[0]] || (k[0] === 'Nombre o razón social' ? nom : k[0] === 'NIF' && !fi['Nombre o razón social'] ? dniDe(c) : '');
         return '<div class="campo"><label>' + esc(k[1]) + '</label><input type="text" data-fi="' + esc(k[0]) + '" value="' + esc(v) + '"' + (k[0] === 'Email' ? ' inputmode="email"' : k[0] === 'Código postal' ? ' inputmode="numeric"' : '') + '></div>';
       }).join('') +
       '<label class="par chk"><input type="checkbox" id="fa-emp"' + (pre && pre.empresa ? ' checked' : '') + '> Es empresa o profesional (hace falta su domicilio)</label>' +
@@ -3191,7 +3212,8 @@ var App = (function () {
     $('main').innerHTML = '<div class="buscar"><input type="search" placeholder="Buscar cliente" value="' + esc(S.filtro) + '" oninput="App.filtro(this.value)"><button class="btn" onclick="App.nuevaAlta()">' + ico('alta') + 'Alta</button><button class="btn" onclick="App.invitar()">' + ico('chat') + 'A distancia</button></div>' + htmlAltasDistancia() + '<div class="caja">' +
       lista.map(function (c) {
         var marcas = [], nav = (I.av[c.id] || []).length;
-        if (!c.consentimiento) marcas.push('<span class="chip a" title="Sin consentimiento">' + ico('doc') + '<span class="t">sin consentimiento</span></span>');
+        if (pendFirma(c)) marcas.push('<span class="chip a" title="Pendiente de firmar">' + ico('lapiz') + '<span class="t">pendiente de firmar</span></span>');
+        else if (!DD() && !c.consentimiento) marcas.push('<span class="chip a" title="Sin consentimiento">' + ico('doc') + '<span class="t">sin consentimiento</span></span>');
         if (tocaValorar(c.id)) marcas.push('<span class="chip z" title="Toca valorar">' + ico('regla') + '<span class="t">valorar</span></span>');
         if (nav) marcas.push('<span class="chip a" title="' + nav + ' avisos">' + ico('alerta') + nav + '</span>');
         var meta = ['<span>' + esc(c.id) + '</span>'];
@@ -3217,11 +3239,11 @@ var App = (function () {
       '<div class="chips"><span class="chip ' + (c.consentimiento ? 'v' : 'a') + '">' + ico('doc') + (c.consentimiento ? 'Consentimiento ' + fechaMedia(c.consentimiento) : 'Sin consentimiento registrado') + '</span>' + (tocaValorar(cid) ? '<span class="chip z">' + ico('regla') + 'Toca valorar</span>' : '') + '</div></div>' +
       '<div class="acciones">' + (tel ? '<a class="btn mini" href="tel:' + esc(tel) + '">' + ico('tel') + 'Llamar</a><a class="btn mini" href="https://wa.me/' + esc(wa) + '" target="_blank">' + ico('chat') + 'WhatsApp</a>' : '') +
       '<button class="btn mini" onclick="App.ir(\'seguridad\',\'' + cid + '\')">' + ico('escudo') + 'Seguridad</button><button class="btn mini" onclick="App.ir(\'valoracion\',\'' + cid + '\')">' + ico('regla') + 'Valoración</button>' +
-      '<button class="btn mini" onclick="App.documento(\'' + cid + '\')">' + ico('doc') + 'Documento</button><button class="btn mini" onclick="App.pedirFirma(\'' + cid + '\')">' + ico('lapiz') + 'Pedir firma</button><button class="btn mini" onclick="App.editarCliente(\'' + cid + '\')">' + ico('lapiz') + 'Datos</button>' +
+      '<button class="btn mini" onclick="App.documento(\'' + cid + '\')">' + ico('doc') + 'Documento</button><button class="btn mini" onclick="App.pedirFirma(\'' + cid + '\')">' + ico('lapiz') + 'Dar a firmar</button><button class="btn mini" onclick="App.editarCliente(\'' + cid + '\')">' + ico('lapiz') + 'Datos</button>' +
       (c.ficha ? '<a class="btn mini" href="' + esc(c.ficha) + '" target="_blank">Ficha v4</a>' : '') + (c.carpeta ? '<a class="btn mini" href="' + esc(c.carpeta) + '" target="_blank">Carpeta</a>' : '') + '</div></div>';
     h += '<div class="card"><div class="nombre" style="display:flex;gap:8px;align-items:center">' + ico('escudo') + 'Seguridad</div><div class="kpi"><div>Techo de RPE<b>' + (t !== null ? fmtNum(t) : '—') + '</b></div><div>Condiciones confirmadas<b>' + (I.cond[cid] || []).filter(function (x) { return x.estado === 'confirmada'; }).length + '</b></div>' +
       '<div>Por revisar<b class="' + (cuenta(/^revisar$/) ? 'amb-txt' : '') + '">' + cuenta(/^revisar$/) + '</b></div><div>En prueba<b>' + cuenta(/^en prueba$/) + '</b></div><div>Descartados<b>' + cuenta(/^descartado/) + '</b></div></div>' + chipsCliente(cid, null) + '</div>';
-    h += htmlEsperaCliente(c) + htmlFacCliente(cid);
+    h += htmlFirmaCliente(c) + htmlEsperaCliente(c) + htmlFacCliente(cid);
     h += htmlPlanCliente(cid);
     h += '<div id="graf"></div><h2>' + ico('reloj') + 'Últimas sesiones</h2><div id="ult"><div class="vacio">Cargando…</div></div>';
     h += htmlValoracionesCliente(cid) + htmlDocumentosCliente(cid);
@@ -3231,7 +3253,7 @@ var App = (function () {
   function htmlDocumentosCliente(cid) {
     var d = (I.docs[cid] || []).slice().sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; });
     return '<h2>' + ico('doc') + 'Documentos <span class="sub">· ' + d.length + '</span></h2><div class="caja">' + (d.map(function (x) {
-      return '<div class="item"><span><b>' + esc(x.tipo) + '</b> <span class="sub">· ' + fechaMedia(x.fecha) + (x.notas ? ' · ' + esc(x.notas) : '') + '</span></span>' + (x.archivo ? '<a class="btn mini" href="' + esc(x.archivo) + '" target="_blank">Abrir</a>' : '<span class="sub">en papel</span>') + '</div>';
+      return '<div class="item"><span><b>' + esc(DD() && x.plantilla === DD().doc.ID ? DD().doc.NOMBRE : x.tipo) + '</b> <span class="sub">· ' + fechaMedia(x.fecha) + (x.notas ? ' · ' + esc(x.notas) : '') + '</span></span>' + (x.archivo ? '<a class="btn mini" href="' + esc(x.archivo) + '" target="_blank">Abrir</a>' : '<span class="sub">' + (x.plantilla ? 'subiendo…' : 'en papel') + '</span>') + '</div>';
     }).join('') || '<div class="vacio">Sin documentos. <button class="btn mini" onclick="App.documento(\'' + cid + '\')">Añadir</button></div>') + '</div>';
   }
   function htmlValoracionesCliente(cid) {
@@ -3626,14 +3648,14 @@ var App = (function () {
     var c = I.C[cid], L = listas(), otros = S.snap.clientes.filter(function (x) { return x.id !== cid && x.estado !== 'baja'; }).map(function (x) { return [x.id, x.nombre]; });
     modal('<h3>Datos de ' + esc(c.nombre) + '</h3><div class="rejilla">' +
       '<div class="campo"><label>Sexo</label><select id="e-sexo">' + opts(L.sexo || ['mujer', 'hombre'], c.sexo, '—') + '</select></div><div class="campo"><label>Fecha de nacimiento</label><input type="date" id="e-nac" value="' + esc(c.nacimiento) + '"></div>' +
-      '<div class="campo"><label>Teléfono</label><input type="tel" id="e-tel" value="' + esc(c.telefono) + '"></div><div class="campo"><label>Email</label><input type="email" id="e-email" value="' + esc(c.email) + '"></div>' +
+      '<div class="campo"><label>DNI o NIE</label><input type="text" id="e-dni" value="' + esc(c.dni || '') + '" autocomplete="off"></div><div class="campo"><label>Teléfono</label><input type="tel" id="e-tel" value="' + esc(c.telefono) + '"></div><div class="campo"><label>Email</label><input type="email" id="e-email" value="' + esc(c.email) + '"></div>' +
       '<div class="campo"><label>Sesiones por semana</label><input type="text" inputmode="numeric" id="e-ses" value="' + esc(c.sesionesSemana) + '"></div><div class="campo"><label>Estado</label><select id="e-estado">' + opts(['activo', 'espera', 'estacional', 'pausa', 'baja'], c.estado) + '</select></div>' +
       '<div class="campo"><label>Pareja</label><select id="e-pareja">' + opts(otros, c.pareja, 'Entrena solo') + '</select></div><div class="campo"><label>Horario habitual</label><input type="text" id="e-hor" value="' + esc(c.horario) + '"></div></div>' +
       '<div class="campo"><label>Objetivos</label><textarea id="e-obj">' + esc(c.objetivos) + '</textarea></div>' +
       '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" onclick="App.guardarCliente(\'' + cid + '\')">Guardar</button></div>');
   }
   function guardarCliente(cid) {
-    var c = I.C[cid], nuevo = { 'Sexo': val('e-sexo'), 'Fecha de nacimiento': val('e-nac'), 'Teléfono': val('e-tel'), 'Email': val('e-email'), 'Sesiones por semana': val('e-ses'), 'Estado': val('e-estado'), 'Pareja': val('e-pareja'), 'Horario': val('e-hor'), 'Objetivos': val('e-obj') };
+    var c = I.C[cid], nuevo = { 'Sexo': val('e-sexo'), 'Fecha de nacimiento': val('e-nac'), 'Teléfono': val('e-tel'), 'Email': val('e-email'), 'Sesiones por semana': val('e-ses'), 'Estado': val('e-estado'), 'Pareja': val('e-pareja'), 'Horario': val('e-hor'), 'Objetivos': val('e-obj'), 'DNI/NIE': val('e-dni').replace(/[\s.\-]/g, '').toUpperCase() };
     var campos = {}; Object.keys(nuevo).forEach(function (k) { var kl = MAPA.Clientes[k]; if (String(c[kl] === undefined || c[kl] === null ? '' : c[kl]) !== String(nuevo[k])) campos[k] = nuevo[k]; });
     if (Object.keys(campos).length) hacer('cliente', { cliente: cid, campos: campos });
     cerrarModal(); pintar(); if (Object.keys(campos).length) toast('Guardado');
@@ -3752,14 +3774,417 @@ var App = (function () {
   }
 
 
+  // ---------- Documentos del servicio: preparar y firmar (22/12/2026). También sin conexión: la firma va por la cola y el PDF lo hace el servidor ----------
+  // Copia exacta de docHtml_ del servidor (Documentos.gs): se firma lo que se ve. Si cambia una, cambiar las dos.
+  var DOC = null;
+  function docHtml_(d, op) {
+    op = op || {};
+    const D = op.doc || DOC, MK = k => '<' + '!--' + k + '--' + '>';                             // marcas internas (se quitan al final)
+    const e = s => String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const v = d.v || {}, c = d.c || {}, m = d.modalidad || 'domicilio', dom = m !== 'online', onl = m !== 'domicilio';
+    const GRIS = '#8A8178', TINTA = '#2A2826', ORO = '#B8914F', FONDO = '#F4F0E8', LINEA = '#E2DCD0';
+    const vacio = '<span style="color:#B5ADA3">—</span>';
+    const x = b => b === true ? '&#9746;' : '&#9744;';                                          // ☒ / ☐
+    // Consentimientos: en pantalla, una casilla que marca el cliente; en el PDF, SÍ / NO con lo que marcó
+    const sn = (k, t) => op.pantalla ? '<div class="casilla" data-c="' + k + '"><span>' + t + '</span></div>'
+      : caja('<b>' + (d.consent && d.consent[k] === true ? '&#9746;' : '&#9744;') + ' SÍ</b>&nbsp;&nbsp;&nbsp;' + (d.consent && d.consent[k] === false ? '&#9746;' : '&#9744;') + ' NO<br>' + t);
+    const etq = t => '<div style="font-size:7.5pt;letter-spacing:1.5px;color:' + GRIS + ';margin:0 0 5px">' + t.toUpperCase() + '</div>';
+    const parte = (letra, t, sub) => MK('PARTE') + '<table style="width:100%;border-collapse:collapse;margin:30px 0 4px;page-break-before:' + (letra ? 'auto' : 'always') + '"><tr>' +
+      '<td style="width:34px;vertical-align:top;padding:0"><div style="font-size:20pt;color:' + ORO + ';font-weight:bold">' + letra + '</div></td>' +
+      '<td style="vertical-align:top;padding:2px 0 0"><div style="font-size:14pt;font-weight:bold">' + t + '</div><div style="font-size:8.5pt;color:' + GRIS + ';margin-top:3px;line-height:1.35">' + sub + '</div></td></tr></table>' +
+      '<table style="width:100%;border-collapse:collapse;margin:8px 0 6px"><tr><td style="border-bottom:1.5px solid ' + ORO + ';font-size:1pt;line-height:1pt">&nbsp;</td></tr></table>';
+    // Cada apartado (título y contenido) va entero en una página: si no cabe, pasa completo a la siguiente.
+    const h = t => MK('SEC') + '<div style="font-size:10.5pt;font-weight:bold;margin:16px 0 5px;page-break-after:avoid">' + t + '</div>';
+    const p = t => '<p style="margin:0 0 6px;line-height:1.45">' + t + '</p>';
+    const ul = l => '<ul style="margin:0 0 6px 0;padding-left:18px;line-height:1.45">' + l.map(t => '<li style="margin-bottom:3px">' + t + '</li>').join('') + '</ul>';
+    const tabla = (filas, ancho) => '<table style="width:100%;border-collapse:collapse;margin:4px 0 8px">' + filas.map((f, i) =>
+      '<tr><td style="padding:6px 10px;width:' + (ancho || 34) + '%;vertical-align:top;color:' + GRIS + ';font-size:9pt;' + (i ? 'border-top:1px solid ' + LINEA + ';' : '') + '">' + f[0] + '</td>' +
+      '<td style="padding:6px 10px;vertical-align:top;font-size:9.5pt;' + (i ? 'border-top:1px solid ' + LINEA + ';' : '') + '">' + (f[1] || vacio) + '</td></tr>').join('') + '</table>';
+    const caja = t => '<table style="width:100%;border-collapse:collapse;margin:8px 0"><tr><td style="background:' + FONDO + ';padding:10px 12px;line-height:1.45;font-size:9.5pt">' + t + '</td></tr></table>';
+    const eur = n => (Math.round(Number(n) * 100) / 100).toFixed(2).replace('.', ',') + ' €';
+    const pr = d.precio || {}, FP = { bizum: 'Bizum', transferencia: 'transferencia bancaria', efectivo: 'efectivo' };
+    const medios = ['bizum', 'transferencia', 'efectivo'].map(k => x(d.formaPago === k) + ' ' + FP[k].charAt(0).toUpperCase() + FP[k].slice(1)).join('&nbsp;&nbsp;&nbsp;');
+    const emisorDom = [v['EM-DIRECCION'], [v['EM-CP'], v['EM-POBLACION']].filter(Boolean).join(' ') + (v['EM-PROVINCIA'] ? ' (' + v['EM-PROVINCIA'] + ')' : '')].filter(Boolean).join(', ');
+    const nombreEm = v['EM-NOMBRE'] || 'Julio López Castilla';
+    const modTxt = { domicilio: 'Entrenamiento personal presencial a domicilio', online: 'Entrenamiento personal online', mixta: 'Modalidad mixta (sesiones presenciales y seguimiento online)' };
+    const modalidades = ['online', 'domicilio', 'mixta'].map(k => '<div style="margin:2px 0">' + x(m === k) + ' ' + modTxt[k] + '</div>').join('');
+    const f = d.firma || null, fechaFirma = f ? f.fecha.split('-').reverse().join('/') : '';
+    let o = '';
+
+    // Cabecera
+    o += '<table style="width:100%;border-collapse:collapse"><tr><td style="vertical-align:top;padding:0">' + (op.cab ? '<img src="data:image/png;base64,' + op.cab + '" width="170" height="58">' : '<b style="font-size:15pt;white-space:nowrap">Carena</b>') + '</td>' +
+      '<td style="vertical-align:top;text-align:right;padding:0"><div style="font-size:15pt;letter-spacing:2.5px;font-weight:bold">DOCUMENTOS DEL SERVICIO</div>' +
+      '<div style="font-size:8.5pt;color:' + GRIS + ';margin-top:6px">Versión ' + D.VERSION + ' · ' + D.FECHA_VERSION + '</div>' +
+      '<div style="font-size:9.5pt;margin-top:3px">' + e(c.nombre) + '</div>' + (f ? '<div style="font-size:8.5pt;color:' + GRIS + '">Firmado el ' + fechaFirma + '</div>' : '') + '</td></tr></table>' +
+      '<table style="width:100%;border-collapse:collapse;margin:16px 0 10px"><tr><td style="border-bottom:2px solid ' + ORO + ';font-size:1pt;line-height:1pt">&nbsp;</td></tr></table>' +
+      p('Este documento reúne, en tres partes, la información y los consentimientos del servicio de entrenamiento personal: <b>A</b>, información previa al contrato y derecho de desistimiento; <b>B</b>, protección de datos; <b>C</b>, consentimiento informado para la práctica de ejercicio. Se firma una sola vez, al final.');
+
+    // ---------- PARTE A ----------
+    o += parte('A', 'Información precontractual y derecho de desistimiento', 'Real Decreto Legislativo 1/2007, texto refundido de la Ley General para la Defensa de los Consumidores y Usuarios (arts. 60 y 97 a 108).');
+    o += h('1. Quién presta el servicio') + tabla([['Prestador', e(nombreEm)], ['NIF', e(v['EM-NIF'])], ['Domicilio', e(emisorDom)], ['Correo electrónico', D.CORREO],
+      ['Teléfono', D.TELEFONO], ['Titulación', D.TITULACION], ['Seguro de responsabilidad civil', D.SEGURO]]);
+    o += h('2. Modalidad contratada') + modalidades;
+    o += h('3. En qué consiste el servicio') + '<div style="font-weight:bold;margin:6px 0 3px">Común a todas las modalidades</div>' + ul([
+      'Valoración inicial: entrevista, cuestionario de cribado de riesgo y pruebas de condición física adaptadas a su situación.',
+      'Plan de entrenamiento individualizado, elaborado a partir de esa valoración y revisado cada cuatro semanas.',
+      'Seguimiento periódico y ajuste del plan según su evolución.',
+      'Comunicación por WhatsApp o correo electrónico de lunes a viernes, con respuesta en un plazo de 24 horas hábiles.']);
+    if (onl) o += '<div style="font-weight:bold;margin:6px 0 3px">Modalidad online</div>' + ul([
+      'Una videollamada individual de seguimiento a la semana, de hasta 60 minutos, en el día y hora acordados.',
+      'Acceso a la plataforma online (Harbiz), donde se publica la programación, se registran las sesiones y se consultan los ejercicios en vídeo.',
+      'Revisión y corrección de los vídeos de ejecución técnica que usted envíe (por WhatsApp).',
+      'El entrenamiento se realiza de forma autónoma, sin supervisión presencial.']);
+    if (dom) o += '<div style="font-weight:bold;margin:6px 0 3px">Modalidad presencial a domicilio</div>' + ul([
+      'Sesiones presenciales de hasta 60 minutos en su domicilio, en los días y horas acordados.',
+      'Desplazamiento incluido en ' + D.ZONA + '. Fuera de esa zona se aplica un suplemento por distancia, que se le comunica antes de contratar.',
+      'Material deportivo aportado por el entrenador.',
+      'Usted dispone de un espacio libre de obstáculos, ventilado, con suelo no deslizante y suficiente para la actividad.']);
+    o += '<div style="font-weight:bold;margin:6px 0 3px">No incluye</div>' + ul([
+      'Pauta dietética individualizada ni planes de alimentación, que corresponden a profesionales de la dietética y la nutrición. Solo se facilita información general de carácter educativo.',
+      'Diagnóstico, tratamiento o rehabilitación de patologías. El servicio no sustituye la atención médica ni fisioterápica.',
+      'Atención fuera del horario indicado.']);
+    o += h('4. Precio y forma de pago') + tabla([
+      ['Precio', pr.importe ? '<b>Desde ' + eur(pr.importe) + (pr.tipo === 'mes' ? ' al mes' : ' por sesión') + '</b>, IVA incluido. ' + (dom ? 'Varía si la sesión es individual o en pareja y según lo que se acuerde. ' : 'Varía según lo que se acuerde. ') + 'El importe que se le aplica se le confirma por escrito (WhatsApp o correo electrónico) antes de empezar.' : vacio],
+      ['Cómo se calcula', pr.tipo === 'mes' ? 'Cuota mensual, por el importe que se le ha confirmado.' : 'Se cobran solo las sesiones realizadas en el mes. Las semanas que usted no pueda entrenar no se cobran.'],
+      ['Costes adicionales', dom ? 'Ninguno, salvo el suplemento por desplazamiento fuera de la zona indicada en el apartado 3.' : 'Ninguno.'],
+      ['Cuándo se paga', pr.tipo === 'mes' ? 'Por adelantado, al empezar cada mes.' : 'A mes vencido: desde el último día del mes y como tarde el quinto día del mes siguiente. Si le resulta más cómodo, puede pagar sesión a sesión.'],
+      ['Medio de pago', medios],
+      ['Factura', 'Una factura mensual, enviada por correo electrónico.'],
+      ['Cambios de precio', 'Se comunican por escrito con al menos un mes de antelación. Si no está de acuerdo, puede cancelar sin penalización.']]);
+    o += h('5. Duración, cancelación y sesiones') + ul([
+      'El contrato es de duración indefinida, por periodos mensuales. Puede cancelarlo en cualquier momento comunicándolo por escrito (WhatsApp o correo electrónico), sin penalización.',
+      pr.tipo === 'mes' ? 'Con la cuota mensual, la baja surte efecto al terminar el mes ya pagado: hasta entonces sigue teniendo el servicio y la cuota no se renueva.' : 'En la modalidad a domicilio se cobran solo las sesiones realizadas hasta la cancelación.',
+      'Se recomienda un compromiso inicial de doce semanas, plazo en el que las adaptaciones al entrenamiento empiezan a ser apreciables. No es un periodo de permanencia.',
+      'Puede pausar el servicio avisando con antelación. Durante la pausa no se presta el servicio ni se cobra.',
+      dom ? 'Las sesiones presenciales se pueden anular o cambiar avisando con al menos 24 horas de antelación. Con un aviso más tardío, la sesión podrá cobrarse, salvo causa justificada.' : '',
+      dom ? 'Las sesiones anuladas se recuperan según la disponibilidad de ambas partes.' : '',
+      dom ? 'Si usted se retrasa, la sesión termina a la hora prevista; si el retraso es del entrenador, se recupera el tiempo perdido.' : '',
+      'El prestador puede finalizar el contrato si hay circunstancias que desaconsejen la práctica por seguridad o si no se facilita la información de salud necesaria, devolviendo cualquier importe pagado por adelantado y no consumido.'].filter(Boolean));
+    o += h('6. Sus requisitos y obligaciones') + ul([
+      'Completar el cuestionario de cribado de riesgo y firmar el consentimiento informado (parte C) antes de empezar.',
+      'Facilitar información veraz y completa sobre su salud y comunicar cualquier cambio: nuevo diagnóstico, medicación, lesión, cirugía o embarazo.',
+      onl ? 'Modalidad online: disponer de un dispositivo con cámara, conexión estable, el material acordado y un espacio seguro, y tener un teléfono a mano durante las sesiones.' : '',
+      dom ? 'Modalidad a domicilio: facilitar el acceso a la hora acordada y un espacio adecuado y seguro.' : ''].filter(Boolean));
+    o += h('7. Derecho de desistimiento') + p('Dispone de <b>14 días naturales</b> desde la firma para desistir del contrato sin dar explicaciones y sin penalización. Este derecho existe tanto si el contrato se firma a distancia como en su domicilio.') +
+      p('Para ejercerlo basta con comunicarlo de forma inequívoca, por ejemplo por correo electrónico a ' + D.CORREO + ', o con el formulario del anexo, que no es obligatorio usar. Es suficiente con enviarlo antes de que termine el plazo.') +
+      p('Se le devolverán todos los pagos recibidos en un máximo de 14 días naturales desde su comunicación, por el mismo medio de pago y sin coste.') +
+      p('Si pide que el servicio empiece antes de que terminen los 14 días, conserva el derecho a desistir, pero deberá pagar la parte del servicio ya prestada: ' + (pr.tipo === 'mes' ? 'la parte proporcional de la cuota por los días transcurridos del mes.' : 'las sesiones ya realizadas.')) +
+      (op.pantalla ? '<div class="casilla" data-c="inicio"><span><b>Solicito expresamente que el servicio empiece antes de que termine el plazo de desistimiento</b>, y sé que, si desisto, pagaré la parte ya prestada.</span></div>'
+        : caja(x(d.inicioAnticipado) + ' <b>Solicito expresamente que el servicio empiece antes de que termine el plazo de desistimiento</b>, y sé que, si desisto, pagaré la parte ya prestada.'));
+    o += h('8. Reclamaciones y ley aplicable') + ul([
+      'Puede enviar cualquier reclamación a ' + D.CORREO + '. Se le responderá en un plazo máximo de un mes.',
+      'Tiene a su disposición hojas de quejas y reclamaciones oficiales de la Junta de Andalucía. ' + (dom ? 'El prestador las lleva consigo en las sesiones a domicilio y se las entregará si las pide. ' : '') +
+        'También puede presentarlas en ' + D.CORREO + (emisorDom ? ' o en ' + e(emisorDom) : '') + '. A una hoja oficial se le responde por escrito en un máximo de diez días hábiles.',
+      'También puede acudir a los Servicios de Consumo de la Junta de Andalucía o a la Oficina Municipal de Información al Consumidor de su localidad.',
+      'El contrato se rige por la ley española. Como persona consumidora, son competentes los juzgados de su domicilio.']);
+
+    // ---------- PARTE B ----------
+    o += parte('B', 'Información y consentimiento para el tratamiento de datos personales', 'Reglamento (UE) 2016/679 (RGPD) y Ley Orgánica 3/2018, de Protección de Datos Personales y garantía de los derechos digitales (LOPDGDD).');
+    o += h('1. Responsable del tratamiento') + tabla([['Responsable', e(nombreEm)], ['NIF', e(v['EM-NIF'])], ['Domicilio', e(emisorDom)], ['Correo electrónico', D.CORREO], ['Teléfono', D.TELEFONO],
+      ['Delegado de protección de datos', 'No es obligatorio designarlo (art. 37 RGPD).']]);
+    o += h('2. Datos de la persona interesada') + tabla([['Nombre y apellidos', e(c.nombre)], ['DNI / NIE', e(c.dni)], ['Domicilio', e(c.domicilio)], ['Correo electrónico', e(c.email)], ['Teléfono', e(c.telefono)],
+      ['Contacto en caso de urgencia', c.urgNombre ? e(c.urgNombre) + (c.urgTelefono ? ' · ' + e(c.urgTelefono) : '') + (c.urgRelacion ? ' (' + e(c.urgRelacion) + ')' : '') : '']]);
+    o += h('3. Qué datos se tratan') + ul([
+      'Identificativos y de contacto: nombre, apellidos, DNI/NIE, domicilio, teléfono y correo electrónico. En la modalidad a domicilio, el domicilio es también el lugar del servicio.',
+      'De la persona de contacto en caso de urgencia: nombre y teléfono. Usted se compromete a informarle de ello.',
+      'Económicos y de facturación: importes, fechas de cobro y datos para emitir las facturas.',
+      '<b>De salud</b> (categoría especial, art. 9 RGPD): antecedentes, patologías, lesiones, cirugías, medicación, dolor o molestias, y respuestas a los cuestionarios de cribado y de seguimiento.',
+      'De condición física y rendimiento: medidas, resultados de pruebas, cargas, repeticiones y esfuerzo percibido.',
+      'Imagen y voz: vídeos y fotografías de ejecución técnica' + (onl ? ' y, si lo consiente, grabaciones de las videollamadas' : '') + '.']);
+    const fin = [['Gestionar el contrato y prestar el servicio', 'Ejecución del contrato (art. 6.1.b)', 'Necesario'],
+      ['Cribado de riesgo, valoración, individualización y ajuste seguro de las cargas', 'Consentimiento explícito para datos de salud (art. 9.2.a)', 'Necesario']];
+    if (onl) fin.push(['Revisar los vídeos de técnica que envía (modalidad online)', 'Ejecución del contrato (art. 6.1.b): forma parte del servicio online', 'Necesario']);
+    if (dom) fin.push(['Grabar y revisar vídeos o fotos de su técnica en las sesiones presenciales', 'Consentimiento (art. 6.1.a)', 'Opcional']);
+    if (onl) fin.push(['Grabar las videollamadas para revisarlas y elaborar informes', 'Consentimiento (art. 6.1.a)', 'Opcional']);
+    fin.push(['Facturación y obligaciones fiscales y contables', 'Obligación legal (art. 6.1.c)', 'Necesario'], ['Usar su imagen, testimonio o resultados con fines promocionales', 'Consentimiento (art. 6.1.a)', 'Opcional'],
+      ['Enviarle comunicaciones sobre servicios propios', 'Consentimiento (art. 6.1.a)', 'Opcional']);
+    o += h('4. Para qué se tratan y con qué base jurídica') + '<table style="width:100%;border-collapse:collapse;margin:4px 0 6px"><tr>' + ['Finalidad', 'Base jurídica (RGPD)', 'Carácter'].map((t, i) =>
+        '<td style="background:' + FONDO + ';padding:7px 10px;font-size:7.5pt;letter-spacing:1.2px;color:' + GRIS + (i === 2 ? ';width:14%' : '') + '">' + t.toUpperCase() + '</td>').join('') + '</tr>' +
+      fin.map(r => '<tr>' + r.map(t => '<td style="padding:6px 10px;border-bottom:1px solid ' + LINEA + ';vertical-align:top;line-height:1.35;font-size:9pt">' + t + '</td>').join('') + '</tr>').join('') + '</table>' +
+      p('<span style="font-size:8.5pt;color:' + GRIS + '">Sin el consentimiento para los datos de salud no es posible prestar el servicio con seguridad. Los consentimientos opcionales no condicionan el servicio.</span>');
+    o += h('5. Quién accede a los datos') + p('Proveedores que tratan los datos solo para prestar un servicio al responsable, con contrato de encargo conforme al artículo 28 del RGPD (no son cesiones):') + ul([
+      '<b>Google (Google Workspace)</b>: correo electrónico, hojas de cálculo y almacenamiento, donde funciona Carena, el sistema de gestión del responsable.',
+      onl ? '<b>Harbiz</b>: plataforma de entrenamiento online (programación, registro de sesiones y cuestionarios).' : '',
+      '<b>Fizvo</b>: plataforma de gestión de clientes, planificación del entrenamiento y cuestionarios.',
+      '<b>' + D.ASESORIA + '</b>: asesoría fiscal y contable.'].filter(Boolean)) +
+      p('Otros destinatarios:') + ul([
+      '<b>WhatsApp</b> (WhatsApp Ireland Ltd.): canal de mensajería para coordinar las sesiones y enviarle avisos' + (onl ? ' y, en la modalidad online, para recibir sus vídeos de ejecución técnica' : '') + '. Por WhatsApp no se tratan datos de salud: esos datos solo se recogen en el cuestionario de alta y en la valoración.',
+      '<b>' + D.BANCO + '</b>: entidad bancaria donde se reciben los pagos por transferencia y Bizum, que trata los datos como responsable independiente.',
+      'Administraciones, Fuerzas y Cuerpos de Seguridad, juzgados y tribunales, cuando lo exija la ley.',
+      'Servicios sanitarios o su persona de contacto, en caso de urgencia durante la actividad, para proteger su vida o su salud (art. 9.2.c RGPD).']);
+    o += h('6. Transferencias internacionales') + p('Algunos proveedores (Google y WhatsApp) pueden tratar datos en Estados Unidos. Esas transferencias se amparan en el Marco de Privacidad de Datos UE-EE. UU. (decisión de adecuación de la Comisión Europea de 10 de julio de 2023) o, en su defecto, en cláusulas contractuales tipo aprobadas por la Comisión.');
+    o += h('7. Cuánto tiempo se conservan') + ul([
+      'Mientras dure la relación y no pida su supresión.',
+      'Al terminar, se bloquean (sin usarse) durante los plazos legales: cuatro años en materia fiscal, seis años en materia mercantil y contable y cinco años para posibles responsabilidades civiles. Después se suprimen.',
+      'Los vídeos y fotografías de técnica se suprimen a los doce meses, salvo que haya consentido su uso promocional.',
+      onl ? 'Las grabaciones de videollamadas se suprimen a los tres meses.' : ''].filter(Boolean));
+    o += h('8. Sus derechos') + p('Puede pedir el acceso, la rectificación, la supresión, la limitación, la portabilidad y la oposición al tratamiento, y retirar sus consentimientos en cualquier momento sin que ello afecte a lo tratado antes. Escriba a ' + D.CORREO + ' acreditando su identidad; se le responderá en un mes. Si considera que no se han atendido, puede reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).') +
+      p('Retirar el consentimiento para los datos de salud impide seguir prestando el servicio con seguridad y supone la finalización del contrato. Carena ayuda a planificar el entrenamiento, pero las decisiones las toma siempre el entrenador: no hay decisiones automatizadas con efectos sobre usted.') +
+      p('Menores de 14 años: el consentimiento lo presta su padre, madre o tutor (art. 7 LOPDGDD).');
+    o += h('9. Sus consentimientos') + '<div style="font-size:8.5pt;color:' + GRIS + ';margin-bottom:4px">NECESARIO PARA PRESTAR EL SERVICIO</div>' +
+      sn('salud', 'Consiento expresamente el tratamiento de mis datos de salud para valorar el riesgo, individualizar el entrenamiento y garantizar la seguridad de la práctica (art. 9.2.a RGPD).') +
+      '<div style="font-size:8.5pt;color:' + GRIS + ';margin:10px 0 4px">OPCIONALES (NO CONDICIONAN EL SERVICIO)</div>' +
+      (dom ? sn('videos', 'Consiento que se graben vídeos o fotografías de mi técnica durante las sesiones presenciales, para revisarlos con fines exclusivamente técnicos.') : '') +
+      (onl ? sn('grabacion', 'Consiento la grabación de las videollamadas para revisarlas y elaborar informes de seguimiento.') : '') +
+      sn('imagen', 'Consiento el uso de mi imagen, testimonio y resultados con fines promocionales del servicio (redes sociales y materiales comerciales). Puedo retirarlo cuando quiera.') +
+      sn('comunicaciones', 'Consiento recibir comunicaciones sobre servicios, contenidos o novedades del responsable.');
+
+    // ---------- PARTE C ----------
+    o += parte('C', 'Consentimiento informado para la valoración de la condición física y la práctica de ejercicio', 'Servicio de entrenamiento personal. Este documento no tiene finalidad médica.');
+    o += h('1. Datos de la persona participante') + tabla([['Nombre y apellidos', e(c.nombre)], ['DNI / NIE', e(c.dni)], ['Fecha de nacimiento', e(c.nacimiento ? c.nacimiento.split('-').reverse().join('/') : '')], ['Teléfono', e(c.telefono)],
+      ['Contacto de urgencia (imprescindible)', c.urgNombre ? e(c.urgNombre) + (c.urgTelefono ? ' · ' + e(c.urgTelefono) : '') + (c.urgRelacion ? ' (' + e(c.urgRelacion) + ')' : '') : ''], ['Modalidad', modTxt[m]]]);
+    const pc = d.procedimientos || {};
+    o += h('2. Procedimientos que se le van a aplicar') + p('Solo se le aplicarán los marcados por el entrenador:') +
+      [['fuerza', 'Entrenamiento de fuerza y acondicionamiento físico general, con intensidades progresivas y controladas.'], ['submax', 'Pruebas de valoración de la condición física de carácter submáximo (fuerza, equilibrio, movilidad, capacidad funcional).'],
+       ['max', 'Pruebas de valoración de carácter máximo o hasta el agotamiento.'], ['hiit', 'Entrenamiento de alta intensidad, con esfuerzos continuos o variables y periodos de recuperación de distinta duración.']]
+        .map(r => '<div style="margin:3px 0;line-height:1.4">' + x(pc[r[0]] === true) + ' ' + r[1] + '</div>').join('') +
+      p('<span style="font-size:8.5pt;color:' + GRIS + '">Las pruebas sirven para conocer su capacidad física, individualizar las cargas y medir los efectos del programa. No tienen finalidad diagnóstica.</span>');
+    o += h('3. Riesgos') + p('El ejercicio físico es, en general, seguro y beneficioso, pero no está libre de riesgos:') + ul([
+      '<b>Frecuentes y leves</b>: fatiga, agujetas, molestias musculares pasajeras y rigidez en los días siguientes.',
+      '<b>Poco frecuentes</b>: lesiones musculoesqueléticas (sobrecargas, distensiones, esguinces o tendinopatías); caídas, mareo, náuseas o inestabilidad; alteraciones de la tensión arterial durante el esfuerzo.',
+      '<b>Raros</b>: alteraciones del ritmo cardíaco y, de forma excepcional, parada cardiorrespiratoria, sobre todo en esfuerzos máximos o de alta intensidad y en personas con factores de riesgo no detectados.']) +
+      p('Todos los procedimientos se diseñan y progresan para reducir estos riesgos, empezando con intensidades bajas.');
+    o += h('4. Cribado previo y aptitud médica') + p('Antes de empezar, en la valoración inicial, completará el cuestionario PAR-Q+ (Physical Activity Readiness Questionnaire for Everyone) y el cribado previo a la participación del American College of Sports Medicine (ACSM, 2021). Si el cribado identifica enfermedad cardiovascular, metabólica o renal conocida, o signos o síntomas que lo aconsejen, el inicio o la continuidad del programa dependerán de un informe médico favorable. Es una condición en su propio interés y no es negociable.');
+    o += h('5. Veracidad y deber de comunicación') + p('Declaro que la información que he facilitado sobre mi salud es veraz y completa, sin omitir antecedentes relevantes, en especial cardiorrespiratorios, endocrino-metabólicos o musculoesqueléticos. Me comprometo a comunicar de inmediato cualquier cambio durante el servicio:') + ul([
+      'Un nuevo diagnóstico o un cambio en uno previo.', 'El inicio, cambio o retirada de medicación, incluidos los medicamentos tomados los días anteriores y el mismo día de la sesión.',
+      'Una lesión, cirugía, caída o episodio de dolor relevante.', 'Un embarazo o la sospecha de estarlo.']) +
+      p('Entiendo que ocultar o falsear esta información aumenta el riesgo para mi salud y limita la capacidad del profesional para adaptar la actividad.');
+    o += h('6. Señales de alarma: detenga la actividad y avise') + ul([
+      'Dolor u opresión en el pecho, cuello, mandíbula, espalda o brazos.', 'Falta de aire desproporcionada al esfuerzo.',
+      'Palpitaciones, ritmo irregular, mareo, visión borrosa, sudor frío o sensación de desmayo.', 'Dolor intenso o repentino en una articulación o músculo.', 'Descoordinación, confusión o dificultad para hablar.']) +
+      caja('Si los síntomas son intensos, no ceden con el reposo o tiene cualquier duda, <b>llame al 112</b>.');
+    o += h('7. Seguridad según la modalidad') +
+      (onl ? '<div style="font-weight:bold;margin:6px 0 3px">Online (sin supervisión presencial)</div>' + ul([
+        'Tenga un teléfono accesible durante toda la sesión, y a ser posible otra persona en casa o localizable en las sesiones más intensas.',
+        'Entrene en un espacio libre de obstáculos, ventilado y con suelo no deslizante.', 'No entrene con fiebre, malestar general o cualquiera de las señales del apartado 6.',
+        'Ante una urgencia, llame al 112 y avise después al profesional, que no puede intervenir de inmediato a distancia.', 'Detenga el ejercicio cuando lo considere necesario, sin esperar indicación.']) : '') +
+      (dom ? '<div style="font-weight:bold;margin:6px 0 3px">A domicilio</div>' + ul([
+        'El profesional supervisa la ejecución y puede detener o modificar la actividad en cualquier momento.', 'Ante una urgencia se llamará al 112 y se avisará a su persona de contacto.',
+        'Usted facilita un espacio adecuado y seguro para la sesión.']) : '');
+    o += h('8. Carácter voluntario y límites') + ul([
+      'Su participación es voluntaria. Puede interrumpir cualquier prueba o entrenamiento en cualquier momento, sin justificarlo.',
+      'Puede preguntar cualquier duda antes o durante los procedimientos.',
+      'El servicio no es asesoramiento médico ni pauta dietética y no sustituye la atención sanitaria; si algún signo lo requiere, se le derivará a un profesional sanitario.',
+      'Firmar este documento no supone renunciar a ningún derecho que le reconozca la ley.',
+      'Si la persona participante es menor de edad, firma su padre, madre, tutor o representante legal, indicando su nombre, apellidos y DNI.']);
+    o += h('9. Protección de datos') + p('Los datos de salud de este consentimiento y del cribado se tratan para valorar el riesgo, individualizar la actividad y garantizar la seguridad, con su consentimiento explícito (art. 9.2.a RGPD). La información completa está en la parte B.');
+
+    // ---------- Firma ----------
+    o += MK('FIN') + '<table style="width:100%;border-collapse:collapse;margin:26px 0 0;page-break-inside:avoid"><tr><td style="border-top:2px solid ' + ORO + ';padding:14px 0 0;font-size:9.5pt">' +
+      '<div style="font-size:11pt;font-weight:bold;margin-bottom:6px">Declaración y firma</div>' +
+      p('He leído y comprendido las tres partes de este documento y he podido preguntar mis dudas. Declaro haber recibido, antes de contratar, la información precontractual y la relativa al derecho de desistimiento (parte A); presto los consentimientos marcados en la parte B de forma libre, específica, informada e inequívoca; y <b>acepto voluntariamente</b> realizar las pruebas y entrenamientos marcados en la parte C, sabiendo que puedo interrumpirlos cuando quiera. Recibiré una copia de este documento.') +
+      (d.menor ? caja('Persona menor de edad. Firma su representante legal: <b>' + e(d.menor.nombre) + '</b>, DNI/NIE ' + e(d.menor.dni) + (d.menor.relacion ? ' (' + e(d.menor.relacion) + ')' : '') + '.')
+        : !f && !op.pantalla ? caja('<b>Si la persona es menor de edad</b>, firma su padre, madre, tutor o representante legal:<br>Nombre y apellidos: ______________________________ &nbsp; DNI/NIE: ______________ &nbsp; Relación: ______________') : '') +
+      (op.pantalla ? '' : '<table style="width:100%;border-collapse:collapse;margin-top:10px"><tr>' +
+      '<td style="width:50%;vertical-align:top;padding:0 16px 0 0;font-size:9.5pt">' + etq(d.menor ? 'Su representante legal' : 'La persona interesada') +
+        (f && f.png ? '<img src="data:image/png;base64,' + f.png + '" width="220" height="80">' : '<div style="height:80px;border-bottom:1px solid ' + LINEA + '"></div>') +
+        '<div style="margin-top:4px">' + e(d.menor ? d.menor.nombre : c.nombre) + '</div><div style="font-size:8.5pt;color:' + GRIS + '">' + (f ? 'En ' + e(f.lugar || D.ZONA) + ', el ' + fechaFirma + ' a las ' + e(f.hora) : 'Fecha: ____ / ____ / ________') + '</div></td>' +
+      '<td style="width:50%;vertical-align:top;padding:0;font-size:9.5pt">' + etq('El prestador y responsable') + '<div style="height:80px;border-bottom:1px solid ' + LINEA + ';font-size:9pt;color:' + GRIS + ';vertical-align:bottom">' + (f ? '<br><br>Firmado electrónicamente por<br>' + e(nombreEm) : '') + '</div>' +
+        '<div style="margin-top:4px">' + e(nombreEm) + '</div><div style="font-size:8.5pt;color:' + GRIS + '">' + (f ? 'El ' + fechaFirma + ' a las ' + e(f.hora) : 'Fecha: ____ / ____ / ________') + '</div></td></tr></table>') + '</td></tr></table>';
+    if (f) o += '<table style="width:100%;border-collapse:collapse;margin-top:18px"><tr><td style="background:' + FONDO + ';padding:9px 12px;font-size:7.5pt;color:' + GRIS + ';line-height:1.5">' +
+      'REGISTRO DE FIRMA · Documento ' + e(f.id) + ' · Textos versión ' + D.VERSION + ' · Firmado el ' + fechaFirma + ' a las ' + e(f.hora) + ' (hora peninsular) · ' + e(f.metodo) +
+      ' · Huella SHA-256 del contenido: ' + e(f.huella) + (c.email ? ' · Copia enviada a ' + e(c.email) : '') + '</td></tr></table>';
+
+    // ---------- Anexo: formulario de desistimiento ----------
+    o += parte('', 'Anexo · Formulario de desistimiento', 'Solo debe cumplimentarlo y enviarlo si desea desistir del contrato (anexo B del texto refundido de la Ley General para la Defensa de los Consumidores y Usuarios).') +
+      p('A la atención de ' + e(nombreEm) + ', ' + e(emisorDom) + ', ' + D.CORREO + ':') +
+      p('Por la presente le comunico que desisto de mi contrato de prestación del siguiente servicio: entrenamiento personal (' + modTxt[m].toLowerCase() + ').') +
+      tabla([['Contratado el', f ? fechaFirma : ''], ['Nombre del consumidor', e(c.nombre)], ['Domicilio del consumidor', e(c.domicilio)], ['Firma (solo si se envía en papel)', ''], ['Fecha', '']]);
+    o += MK('FIN') + '<p style="margin-top:22px;font-size:7.5pt;color:' + GRIS + '">' + e(nombreEm) + ' · Documentos del servicio · versión ' + D.VERSION + '</p>';
+    let abierta = false;
+    // El título de cada parte va en el mismo bloque que su primer apartado, para que no quede solo al pie de una página.
+    let pegado = false;
+    return o.replace(new RegExp('<' + '!--(PARTE|SEC|FIN)--' + '>', 'g'), (_, k) => {
+      if (k === 'SEC' && pegado) { pegado = false; return ''; }
+      const r = (abierta ? '</div>' : '') + (k !== 'FIN' ? '<div style="page-break-inside:avoid;break-inside:avoid">' : '');
+      abierta = k !== 'FIN'; pegado = k === 'PARTE'; return r;
+    }) + (abierta ? '</div>' : '');
+  }
+  function DD() { var x = S.snap && S.snap.docs; return x && x.doc ? x : null; }
+  function firDoc(cid) { var d = DD(); return d ? (I.docs[cid] || []).filter(function (x) { return x.plantilla === d.doc.ID; }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; })[0] || null : null; }
+  /** Activo y sin firmar los documentos vigentes. */
+  function pendFirma(c) { return !!(DD() && c && c.estado === 'activo' && !firDoc(c.id)); }
+  var MODAL = [['domicilio', 'A domicilio'], ['online', 'Online'], ['mixta', 'Híbrido']], PROC = [['fuerza', 'Fuerza y acondicionamiento general'], ['submax', 'Pruebas submáximas'], ['max', 'Pruebas máximas o hasta el agotamiento'], ['hiit', 'Alta intensidad (HIIT)']];
+  function htmlFirmaCliente(c) {
+    if (!DD()) return '';
+    var f = firDoc(c.id), enl = (S.snap.altas || []).filter(function (a) { return a.tipo === 'firma' && a.cliente === c.id && a.estado === 'abierta'; })[0];
+    if (!f && c.estado !== 'activo') return '';
+    return '<div class="card' + (f ? '' : ' a') + '"><div class="cab-bloque"><div><div class="nombre" style="display:flex;gap:8px;align-items:center">' + ico('lapiz') + 'Documentos para firmar</div><div class="sub">' +
+      (f ? 'Firmados el ' + fechaMedia(f.fecha) + (f.archivo ? '' : ' · el PDF se crea al subirlos') : enl ? 'Pendiente de firmar · enlace enviado, caduca el ' + fechaMedia(enl.caduca) : 'Pendiente de firmar') + '</div></div><div class="acciones" style="margin:0">' +
+      (f && f.archivo ? '<a class="btn mini" href="' + esc(f.archivo) + '" target="_blank" rel="noopener">' + ico('doc') + 'Abrir</a>' : '') +
+      '<button class="btn mini' + (f ? '' : ' pri') + '" onclick="App.firPreparar(\'' + c.id + '\')">' + ico('lapiz') + (f ? 'Volver a firmar' : 'Dar a firmar') + '</button></div></div></div>';
+  }
+  /** Lo que propone Carena: la modalidad de su ficha, tu tarifa general («desde») y la forma de pago de su última factura. */
+  function firTarifa(m) { return ((DD() || { doc: {} }).doc.TARIFAS || {})[m] || ''; }
+  function firPropuesta(cid) {
+    var c = I.C[cid] || {}, cta = CT() && !CT().error && cid ? ctaTodas().filter(function (k) { return k.clientes.indexOf(cid) >= 0; })[0] : null, p = { modalidad: 'domicilio', precio: { tipo: 'sesion', importe: '', pareja: false }, formaPago: '', procedimientos: { fuerza: true, submax: true } };
+    if (c.servicio === 'online') p.modalidad = 'online'; else if (c.servicio === 'ambos') p.modalidad = 'mixta';
+    if (p.modalidad !== 'domicilio') p.precio.tipo = 'mes';
+    p.precio.importe = firTarifa(p.modalidad);
+    if (cta) {
+      if (num(cta.precio) !== null) p.cuenta = eur(cta.precio) + (cta.tarifa === 'cuota mensual' ? ' al mes' : ' por sesión') + (cta.clientes.length > 1 ? ' (en pareja)' : '');
+      var pv = facDeCuenta(cta.id).filter(function (x) { return x.tipo !== 'rectificativa' && x.forma; }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; })[0];
+      if (pv) p.formaPago = pv.forma;
+    }
+    return p;
+  }
+  function firPrepHtml(p) {
+    var op = function (g, l, v) { return '<div class="opciones" id="fp-' + g + '">' + l.map(function (x) { return '<button type="button" class="op' + (x[0] === v ? ' on' : '') + '" data-v="' + x[0] + '" onclick="App.firOp(this)">' + esc(x[1]) + '</button>'; }).join('') + '</div>'; };
+    return '<div class="campo"><label>Modalidad</label>' + op('mod', MODAL, p.modalidad) + '</div>' +
+      '<div class="rejilla"><div class="campo"><label for="fp-imp">Precio desde (IVA incluido)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="fp-imp" value="' + esc(p.precio.importe) + '"></div><div class="campo"><label>Se cobra</label>' + op('tipo', [['sesion', 'Por sesión'], ['mes', 'Al mes']], p.precio.tipo) + '</div></div>' +
+      '<div class="sub" style="margin-top:6px">En el documento sale «desde»' + (p.cuenta ? '. En su cuenta tienes ' + esc(p.cuenta) : '') + '. Lo que le cobras a él se lo confirmas por WhatsApp o correo.</div>' +
+      '<div class="campo"><label>Forma de pago</label>' + op('pago', FORMAS.map(function (x) { return [x, x.charAt(0).toUpperCase() + x.slice(1)]; }), p.formaPago) + '</div>' +
+      '<div class="campo"><label>Procedimientos que se le van a aplicar</label>' + PROC.map(function (x) { return '<label class="casilla" style="margin-bottom:6px"><input type="checkbox" data-fpp="' + x[0] + '"' + (p.procedimientos[x[0]] ? ' checked' : '') + '><span>' + esc(x[1]) + '</span></label>'; }).join('') + '</div>';
+  }
+  function firOp(b) { [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); if (b.parentNode.id === 'fp-mod') { var m = b.getAttribute('data-v'); firElige('tipo', m === 'domicilio' ? 'sesion' : 'mes'); $('fp-imp').value = firTarifa(m); } }
+  function firElige(g, v) { [].forEach.call(document.querySelectorAll('#fp-' + g + ' .op'), function (x) { x.classList.toggle('on', x.getAttribute('data-v') === v); }); }
+  function firPrepLee() {
+    var on = function (g) { var b = document.querySelector('#fp-' + g + ' .op.on'); return b ? b.getAttribute('data-v') : ''; }, pc = {};
+    [].forEach.call(document.querySelectorAll('[data-fpp]'), function (e) { pc[e.getAttribute('data-fpp')] = e.checked; });
+    var p = { modalidad: on('mod'), precio: { tipo: on('tipo'), importe: num(val('fp-imp')), pareja: false }, formaPago: on('pago'), procedimientos: pc };
+    if (!(p.precio.importe > 0)) { toast('Pon el precio desde el que parte'); return null; }
+    p.precio.importe = Math.round(p.precio.importe * 100) / 100;
+    if (!p.formaPago) { toast('Elige la forma de pago'); return null; }
+    if (!PROC.some(function (x) { return pc[x[0]]; })) { toast('Marca al menos un procedimiento'); return null; }
+    return p;
+  }
+  function firFaltan() {
+    var d = DD(); if (!d) { toast('Actualiza la app con conexión para tener los documentos'); return true; }
+    if (d.faltan && d.faltan.length) { modal('<h3>Faltan tus datos</h3><div class="sub">El documento lleva tus datos. Rellena en la hoja «Datos del emisor» (libro Carena · Operativa), columna «Valor»: ' + esc(d.faltan.join(', ')) + '.</div><div class="pie-modal"><button class="btn pri" onclick="App.cerrarModal()">Entendido</button></div>'); return true; }
+    return false;
+  }
+  function firPreparar(cid) {
+    if (firFaltan()) return;
+    var c = I.C[cid]; if (!c) return;
+    S.fir = { cid: cid };
+    modal('<h3>Dar a firmar · ' + esc(c.nombre) + '</h3><div class="sub">Comprueba esto antes de pasarle el dispositivo: sale en su documento.' + (c.pareja ? ' Su pareja firma el suyo aparte.' : '') + '</div>' + firPrepHtml(firPropuesta(cid)) + '<div id="inv-estado"></div>' +
+      '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn" id="inv-ok" onclick="App.firEnlace()">' + ico('chat') + 'Enviar enlace</button><button class="btn pri" onclick="App.firAqui()">' + ico('lapiz') + 'Firmar aquí</button></div>');
+  }
+  function firEnlace() {
+    if (!enLinea()) { toast('Los enlaces necesitan conexión'); return; }
+    var p = firPrepLee(); if (p) crearInvitacion(S.fir.cid, p);
+  }
+  function firAqui() {
+    var p = firPrepLee(); if (!p) return;
+    var c = I.C[S.fir.cid], em = String(c.emergencia || '').split(' · '), id = uid('FIR');
+    S.fir = { cid: c.id, id: id, prep: p, paso: 1, cas: {}, extranjero: false, menor: { nombre: '', dni: '', relacion: '' },
+      c: { nombre: c.nombre, dni: c.dni || '', nacimiento: c.nacimiento || '', domicilio: c.direccion || '', email: c.email || '', telefono: c.telefono || '', urgNombre: em[0] || '', urgTelefono: em[2] || '', urgRelacion: em[1] || '' } };
+    cerrarModal();
+    var v = document.createElement('div'); v.id = 'fir'; v.className = 'fir'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); document.body.appendChild(v); document.documentElement.classList.add('fir-on');
+    firPintar();
+  }
+  function firCerrar(seguro) {
+    var b = $('fir-x');
+    if (!seguro && S.fir && S.fir.paso < 3 && b && !b.classList.contains('seg')) { b.classList.add('seg'); b.textContent = 'Salir sin firmar'; setTimeout(function () { if (b.isConnected) { b.classList.remove('seg'); b.textContent = 'Cerrar'; } }, 4000); return; }
+    var v = $('fir'); if (v) v.remove(); document.documentElement.classList.remove('fir-on'); S.fir = null; pintar();
+  }
+  function firEsMenor() { var e = edad(S.fir.c.nacimiento); return !!S.fir.c.nacimiento && e < 18; }
+  function firCab(t) {
+    return '<div class="fir-cab"><svg width="30" height="30" viewBox="0 0 120 120" aria-hidden="true"><line x1="6" y1="80" x2="114" y2="80" stroke="#F7F5F0" stroke-width="8"/><path d="M6 106 C 50 106 60 36 114 22" fill="none" stroke="#CDA866" stroke-width="8" stroke-linecap="round"/></svg><b>' + esc(t) + '</b><button class="btn mini" id="fir-x" onclick="App.firCerrar()">Cerrar</button></div>';
+  }
+  function firPintar() {
+    var F = S.fir, v = $('fir'), c = F.c;
+    if (F.paso === 1) {
+      var ca = function (k, t, tipo, extra) { return '<div class="campo"><label for="fc-' + k + '">' + t + '</label><input type="' + (tipo || 'text') + '" id="fc-' + k + '" data-fc="' + k + '" value="' + esc(c[k]) + '" autocomplete="off"' + (extra || '') + '></div>'; };
+      v.innerHTML = firCab('Tus datos') + '<div class="fir-int"><h1>Hola, ' + esc(c.nombre.split(' ')[0]) + '</h1><p class="sub">Comprueba tus datos. Después lees el documento y firmas una sola vez.</p><div class="card"><div class="nombre">' + esc(c.nombre) + '</div>' +
+        '<div class="rejilla">' + ca('dni', 'DNI o NIE') + ca('nacimiento', 'Fecha de nacimiento', 'date', ' max="' + hoyIso() + '" onchange="App.firMenor()"') + '</div><label class="par chk"><input type="checkbox" id="fc-ext"' + (F.extranjero ? ' checked' : '') + '> Es un documento extranjero</label>' +
+        ca('domicilio', 'Domicilio') + '<div class="rejilla">' + ca('telefono', 'Teléfono', 'tel') + ca('email', 'Correo (te llega la copia firmada)', 'email') + '</div></div>' +
+        '<h2>Contacto de emergencia</h2><div class="card"><div class="rejilla">' + ca('urgNombre', 'Nombre') + ca('urgRelacion', 'Relación (hija, pareja…)') + ca('urgTelefono', 'Teléfono', 'tel') + '</div></div>' +
+        '<div id="fir-menor"' + (firEsMenor() ? '' : ' hidden') + '><h2>Es menor de edad: firma su padre, madre o representante legal</h2><div class="card"><div class="rejilla">' +
+        [['nombre', 'Nombre y apellidos'], ['dni', 'DNI o NIE'], ['relacion', 'Relación (madre, padre, tutor…)']].map(function (x) { return '<div class="campo"><label for="fm-' + x[0] + '">' + x[1] + '</label><input type="text" id="fm-' + x[0] + '" data-fm="' + x[0] + '" value="' + esc(F.menor[x[0]]) + '" autocomplete="off"></div>'; }).join('') + '</div></div></div>' +
+        '<div id="fir-av"></div><div class="pie-modal"><button class="btn pri" onclick="App.firDatos()">Leer el documento</button></div></div>';
+    } else if (F.paso === 2) {
+      v.innerHTML = firCab('Lee y firma') + '<div class="fir-int"><p class="sub">Marca solo lo que aceptas. La casilla de los datos de salud es necesaria para el servicio; las demás son opcionales, y lo que dejes sin marcar queda como «no».</p><div class="fir-doc">' + docHtml_(firMontar(null), { doc: DD().doc, pantalla: true }) + '</div>' +
+        '<h2>Firma' + (firEsMenor() ? ' de ' + esc(F.menor.nombre) + ' (' + esc(F.menor.relacion) + ')' : ' de ' + esc(c.nombre)) + '</h2><div class="fir-caja"><canvas id="fir-lienzo" aria-label="Zona para firmar"></canvas><div class="fir-guia"></div><div class="fir-vacia" id="fir-vacia">Firma aquí con el dedo</div></div>' +
+        '<div class="acciones"><button class="btn mini" onclick="App.firLimpiar()">Borrar la firma</button></div><div id="fir-av"></div><div class="pie-modal"><button class="btn" onclick="App.firAtras()">Atrás</button><button class="btn pri" id="fir-ok" onclick="App.firFirmar()">Firmar</button></div></div>';
+      [].forEach.call(v.querySelectorAll('.fir-doc .casilla'), function (e) {
+        var k = e.getAttribute('data-c'), l = document.createElement('label'); l.className = 'casilla'; l.innerHTML = '<input type="checkbox" data-fcas="' + k + '"' + (F.cas[k] ? ' checked' : '') + '>' + e.innerHTML + (k === 'salud' ? '<span class="chip a">Necesaria</span>' : ''); e.replaceWith(l);
+      });
+      firLienzo();
+    } else {
+      v.innerHTML = firCab('Firmado') + '<div class="fir-int" style="text-align:center;padding-top:60px"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#e3f0e3"/><path d="M19 33l9 9 17-19" fill="none" stroke="#2f6b3a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Gracias, ' + esc((firEsMenor() ? F.menor.nombre : c.nombre).split(' ')[0]) + '</h1><p>El documento está firmado.</p><p class="sub">' +
+        (c.email ? 'La copia te llega a ' + esc(c.email) + (enLinea() ? ' en unos minutos.' : ' cuando haya conexión.') : 'No has dejado correo: pide la copia a tu entrenador.') + '</p><div class="pie-modal" style="justify-content:center"><button class="btn pri" onclick="App.firCerrar(true)">Terminar</button></div></div>';
+    }
+    v.scrollTop = 0;
+  }
+  function firAviso(t) { var a = $('fir-av'); if (a) { a.innerHTML = '<div class="nota r" role="alert">' + esc(t) + '</div>'; a.scrollIntoView({ block: 'center' }); } }
+  function firLee() {
+    var F = S.fir, lim = function (e) { return String(e.value || '').replace(/\s+/g, ' ').trim().slice(0, 200); };
+    [].forEach.call(document.querySelectorAll('[data-fc]'), function (e) { F.c[e.getAttribute('data-fc')] = lim(e); });
+    [].forEach.call(document.querySelectorAll('[data-fm]'), function (e) { F.menor[e.getAttribute('data-fm')] = lim(e); });
+    var u = function (x) { return x.replace(/[\s.\-]/g, '').toUpperCase(); }; F.c.dni = u(F.c.dni); F.menor.dni = u(F.menor.dni); F.extranjero = $('fc-ext').checked;
+  }
+  function firMenor() { S.fir.c.nacimiento = val('fc-nacimiento'); $('fir-menor').hidden = !firEsMenor(); }
+  function firDatos() {
+    firLee(); var F = S.fir, c = F.c, e = edad(c.nacimiento);
+    if (!c.dni) return firAviso('Falta el DNI o NIE.');
+    if (!F.extranjero && (!nifOk(c.dni) || esEmpresaNif(c.dni))) return firAviso('El DNI o NIE no es válido: revisa la letra. Si es un documento extranjero, márcalo.');
+    if (!/^\d{4}-\d\d-\d\d$/.test(c.nacimiento) || c.nacimiento > hoyIso() || e > 110) return firAviso('Falta la fecha de nacimiento.');
+    if (!c.domicilio) return firAviso('Falta el domicilio.');
+    if (c.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email)) return firAviso('El correo no parece válido.');
+    if (!c.urgNombre || !c.urgTelefono) return firAviso('El contacto de emergencia es obligatorio: nombre y teléfono.');
+    if (firEsMenor() && (!F.menor.nombre || !F.menor.dni || !F.menor.relacion)) return firAviso('Faltan los datos de quien firma por la persona menor.');
+    F.paso = 2; firPintar();
+  }
+  function firCasLee() { [].forEach.call(document.querySelectorAll('[data-fcas]'), function (e) { S.fir.cas[e.getAttribute('data-fcas')] = e.checked; }); }
+  function firAtras() { firCasLee(); S.fir.paso = 1; firPintar(); }
+  /** Los datos del documento, con la misma forma que en el servidor (docMontar_): así la huella coincide. */
+  function firMontar(cas) {
+    var F = S.fir, p = F.prep, con = {}, ks = ['salud'].concat(p.modalidad !== 'online' ? ['videos'] : [], p.modalidad !== 'domicilio' ? ['grabacion'] : [], ['imagen', 'comunicaciones']);
+    ks.forEach(function (k) { con[k] = cas ? cas[k] === true : null; });
+    return { v: DD().v, c: F.c, modalidad: p.modalidad, precio: p.precio, formaPago: p.formaPago, procedimientos: p.procedimientos, inicioAnticipado: !!(cas && cas.inicio === true), consent: con,
+             menor: firEsMenor() ? { nombre: F.menor.nombre, dni: F.menor.dni, relacion: F.menor.relacion } : null, firma: null };
+  }
+  var FL = { trazos: 0, largo: 0 };
+  function firLienzo() {
+    var c = $('fir-lienzo'), x = c.getContext('2d'), dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2)), dib = false, ult = null;
+    function limpiar() { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.strokeStyle = '#1b1a19'; x.lineWidth = 2.6; x.lineCap = 'round'; x.lineJoin = 'round'; FL.trazos = 0; FL.largo = 0; $('fir-vacia').hidden = false; }
+    function tam() { var r = c.getBoundingClientRect(); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); x.setTransform(dpr, 0, 0, dpr, 0, 0); limpiar(); }
+    function pos(e) { var r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    c.addEventListener('pointerdown', function (e) { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (er) {} dib = true; ult = pos(e); FL.trazos++; $('fir-vacia').hidden = true; });
+    c.addEventListener('pointermove', function (e) { if (!dib) return; var p = pos(e); x.beginPath(); x.moveTo(ult.x, ult.y); x.lineTo(p.x, p.y); x.stroke(); FL.largo += Math.hypot(p.x - ult.x, p.y - ult.y); ult = p; });
+    ['pointerup', 'pointercancel'].forEach(function (t) { c.addEventListener(t, function () { dib = false; }); });
+    FL.limpiar = limpiar;
+    FL.png = function () {                                  // recortada a la proporción del hueco del PDF (220 × 80), a 660 px: pesa poco y no se deforma
+      var W = 660, H = 240, o = document.createElement('canvas'); o.width = W; o.height = H; var y = o.getContext('2d'), k = Math.min(W / c.width, H / c.height);
+      y.fillStyle = '#fff'; y.fillRect(0, 0, W, H); y.drawImage(c, 0, (H - c.height * k) / 2, c.width * k, c.height * k); return o.toDataURL('image/png').split(',')[1];
+    };
+    tam();
+  }
+  function firLimpiar() { FL.limpiar(); }
+  function sha256(t) {
+    if (!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.resolve('');
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) { return [].map.call(new Uint8Array(b), function (n) { return ('0' + n.toString(16)).slice(-2); }).join(''); }, function () { return ''; });
+  }
+  function firFirmar() {
+    firCasLee(); var F = S.fir;
+    if (!F.cas.salud) return firAviso('Falta marcar la casilla de los datos de salud (parte B, apartado 9): sin ella no se puede prestar el servicio.');
+    if (FL.trazos < 1 || FL.largo < 60) return firAviso('Falta la firma en el recuadro.');
+    var b = $('fir-ok'); if (b.disabled) return; b.disabled = true;
+    var h = new Date(), png = FL.png(), d = firMontar(F.cas);
+    sha256(docHtml_(d, { doc: DD().doc })).then(function (huella) {
+      hacer('firmaDocs', { id: F.id, cliente: F.cid, version: DD().doc.VERSION, prep: F.prep, c: F.c, extranjero: F.extranjero, menor: d.menor, casillas: F.cas, huella: huella,
+                           firma: { png: png, fecha: hoyIso(), hora: dos(h.getHours()) + ':' + dos(h.getMinutes()) } });
+      F.paso = 3; firPintar();
+    });
+  }
+  function firLocal(op, s) {                              // se ve ya; el servidor lo confirma con el PDF
+    var d = op.datos, id = 'local-' + op.id, f = d.firma || {}, cl = s.clientes.filter(function (x) { return x.id === d.cliente; })[0];
+    if (!(s.documentos || []).some(function (y) { return y.id === id; })) (s.documentos = s.documentos || []).push({ id: id, cliente: d.cliente, tipo: 'consentimiento informado', fecha: f.fecha, archivo: d.pdf || '', notas: 'Documentos del servicio v' + d.version + ' · firmado en persona', plantilla: s.docs && s.docs.doc ? s.docs.doc.ID : '' });
+    if (!cl) return;
+    if (!cl.consentimiento || cl.consentimiento < f.fecha) cl.consentimiento = f.fecha;
+    cl.dni = d.c.dni; cl.emergencia = [d.c.urgNombre, d.c.urgRelacion, d.c.urgTelefono].filter(Boolean).join(' · ');
+    if (!cl.email) cl.email = d.c.email; if (!cl.telefono) cl.telefono = d.c.telefono; if (!cl.nacimiento) cl.nacimiento = d.c.nacimiento; if (!cl.direccion) cl.direccion = d.c.domicilio;
+  }
+
   // ---------- Altas a distancia y firma de documentos (0.6) ----------
   var ET_INV = { abierta: ['Esperando al cliente', 'z'], enviada: ['Para revisar', 'a'], activada: ['Hecha', 'v'], anulada: ['Anulada', ''], caducada: ['Caducada', 'r'] };
   function htmlAltasDistancia() {
     var a = S.snap.altas || [], faltan = S.snap.altaFaltan || [];
-    if (!a.length && !faltan.length) return '';
+    if (!a.length && !faltan.length && !S.snap.clientes.some(pendFirma)) return '';
     return '<div class="card"><div class="nombre" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span style="display:flex;gap:8px;align-items:center">' + ico('chat') + 'Altas a distancia y firmas</span>' +
-      '<button class="btn mini" onclick="App.firmaTodos()">' + ico('lapiz') + 'Firma para todos los activos</button></div>' +
-      (faltan.length ? '<div class="nota a">Para poder enviar enlaces falta rellenar en el libro Conocimiento › Ajustes: ' + esc(faltan.join(', ')) + '.</div>' : '') +
+      '<button class="btn mini" onclick="App.firmaTodos()">' + ico('lapiz') + 'Pendientes de firmar</button></div>' +
+      (faltan.length ? '<div class="nota a">Para poder dar a firmar, rellena en la hoja «Datos del emisor»: ' + esc(faltan.join(', ')) + '.</div>' : '') +
       a.map(function (x) {
         var e = ET_INV[x.estado] || [x.estado, ''], bot = '';
         if (x.estado === 'enviada' && x.tipo === 'alta') bot = '<button class="btn mini pri" onclick="App.revisarAlta(\'' + x.id + '\')">Revisar</button>';
@@ -3773,13 +4198,15 @@ var App = (function () {
   function nuevaAlta() { S.altaInv = null; S.altaDec = {}; S.altaComp = null; ir('alta'); }
   function invitar() {
     if (!enLinea()) { toast('Los enlaces necesitan conexión'); return; }
+    if (firFaltan()) return;
     modal('<h3>Alta a distancia</h3><div class="sub">El cliente rellena en su móvil sus datos, firma los documentos, su salud, su entrenamiento y los cuestionarios que le toquen. Te llega para revisar: no se activa sola.</div>' +
       '<div class="campo"><label for="inv-nom">Nombre y apellidos</label><input type="text" id="inv-nom" autocomplete="off"></div><div class="rejilla"><div class="campo"><label for="inv-tel">Teléfono (para mandarlo por WhatsApp)</label><input type="tel" id="inv-tel"></div>' +
-      '<div class="campo"><label for="inv-email">Email (opcional)</label><input type="email" id="inv-email"></div></div><div id="inv-estado"></div>' +
+      '<div class="campo"><label for="inv-email">Email (opcional)</label><input type="email" id="inv-email"></div></div><div class="sec-prop">Su documento</div>' + firPrepHtml(firPropuesta('')) + '<div id="inv-estado"></div>' +
       '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" id="inv-ok" onclick="App.crearInvitacion()">Crear enlace</button></div>');
   }
-  function crearInvitacion(cid) {
-    var d = cid ? { tipo: 'firma', cliente: cid } : { tipo: 'alta', nombre: val('inv-nom'), telefono: val('inv-tel'), email: val('inv-email') };
+  function crearInvitacion(cid, prep) {
+    if (!cid && !(prep = firPrepLee())) return;
+    var d = cid ? { tipo: 'firma', cliente: cid, prep: prep, telefono: (I.C[cid] || {}).telefono || '' } : { prep: prep, tipo: 'alta', nombre: val('inv-nom'), telefono: val('inv-tel'), email: val('inv-email') };
     if (!cid && d.nombre.split(/\s+/).length < 2) { $('inv-estado').innerHTML = '<div class="nota r">Escribe nombre y apellido.</div>'; return; }
     if ($('inv-ok')) { $('inv-ok').disabled = true; $('inv-estado').innerHTML = '<div class="nota n">' + ico('reloj') + ' Creando el enlace…</div>'; }
     google.script.run.withSuccessHandler(function (r) {
@@ -3808,26 +4235,14 @@ var App = (function () {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, function () { if (i) { i.select(); document.execCommand('copy'); ok(); } });
     else if (i) { i.select(); document.execCommand('copy'); ok(); }
   }
-  function pedirFirma(cid) {
-    if (!enLinea()) { toast('Los enlaces necesitan conexión'); return; }
-    modal('<h3>Pedir firma de documentos</h3><div class="sub">' + esc(nombreCli(cid)) + ' recibe un enlace para leer y firmar los documentos vigentes (consentimiento, protección de datos, condiciones y uso de imagen). Al terminar le llega la copia y aquí quedan en Documentos.</div><div id="inv-estado"></div>' +
-      '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" id="inv-ok" onclick="App.crearInvitacion(\'' + cid + '\')">Crear enlace</button></div>');
-  }
+  function pedirFirma(cid) { firPreparar(cid); }
+  /** Los activos que aún no han firmado: cada uno se prepara aparte (precio y modalidad son suyos). */
   function firmaTodos() {
-    if (!enLinea()) { toast('Los enlaces necesitan conexión'); return; }
-    modal('<h3>Firma para todos los activos</h3><div class="sub">Un enlace de firma para cada cliente activo que no tenga firmados los documentos vigentes (y no tenga ya uno abierto). Después se los mandas uno a uno.</div><div id="inv-estado"></div>' +
-      '<div class="pie-modal"><button class="btn" onclick="App.cerrarModal()">Cancelar</button><button class="btn pri" id="inv-ok" onclick="App.firmaTodosOk()">Crear los enlaces</button></div>');
-  }
-  function firmaTodosOk() {
-    $('inv-ok').disabled = true; $('inv-estado').innerHTML = '<div class="nota n">' + ico('reloj') + ' Creando enlaces…</div>';
-    google.script.run.withSuccessHandler(function (lista) {
-      S.firmas = lista;
-      lista.forEach(function (r) { S.snap.altas = [{ id: r.id, tipo: 'firma', cliente: r.cliente, nombre: r.nombre, estado: 'abierta', creada: '', caduca: r.caduca, enviada: '', pasos: [] }].concat(S.snap.altas || []); });
-      modal('<h3>' + lista.length + ' enlaces de firma</h3><div class="sub">Mándaselos por WhatsApp. Valen hasta el ' + (lista[0] ? fechaMedia(lista[0].caduca) : '') + '.</div>' +
-        (lista.length ? lista.map(function (r) { return '<div class="preg"><div><b>' + esc(r.nombre) + '</b><div class="sub">' + esc(r.cliente) + '</div></div><a class="btn mini" target="_blank" rel="noopener" href="https://wa.me/' + esc(numWa(r.telefono)) + '?text=' + encodeURIComponent(textoInv(r)) + '">' + ico('chat') + 'WhatsApp</a></div>'; }).join('')
-          : '<div class="nota v">Todos los activos tienen firmados los documentos vigentes o un enlace abierto.</div>') +
-        '<div class="pie-modal"><button class="btn pri" onclick="App.cerrarModal();App.pintarYa()">Hecho</button></div>');
-    }).withFailureHandler(function (e) { $('inv-ok').disabled = false; $('inv-estado').innerHTML = '<div class="nota r">' + esc(e && e.message || e) + '</div>'; }).apiInvitarFirmaActivos();
+    if (firFaltan()) return;
+    var l = clientesActivos().filter(pendFirma).sort(porEstadoYNombre), enl = {}; (S.snap.altas || []).forEach(function (a) { if (a.tipo === 'firma' && a.estado === 'abierta') enl[a.cliente] = 1; });
+    modal('<h3>Pendientes de firmar · ' + l.length + '</h3><div class="sub">En persona, en tu dispositivo, o con un enlace a su móvil.</div>' + (l.map(function (c) {
+      return '<div class="preg"><div><b>' + esc(c.nombre) + '</b><div class="sub">' + esc(c.id) + (enl[c.id] ? ' · enlace enviado' : '') + '</div></div><button class="btn mini" onclick="App.firPreparar(\'' + c.id + '\')">' + ico('lapiz') + 'Dar a firmar</button></div>';
+    }).join('') || '<div class="nota v">Todos los activos han firmado.</div>') + '<div class="pie-modal"><button class="btn pri" onclick="App.cerrarModal()">Cerrar</button></div>');
   }
   function renovarInv(id) {
     if (!enLinea()) { toast('Necesita conexión'); return; }
@@ -4255,7 +4670,7 @@ var App = (function () {
            relajarListo: relajarListo, guardarRelajar: guardarRelajar,
            valSet: valSet, fijarSesion: fijarSesion, fijarProp: fijarProp, guardarFijar: guardarFijar, soltarFijada: soltarFijada, revAccion: revAccion, revCampo: revCampo, revConfirmar: revConfirmar, revQuitarNueva: revQuitarNueva, revNueva: revNueva, valFila: valFila, valQuitar: valQuitar, valDescartar: valDescartar, valAnadir: valAnadir, valFiltrar: valFiltrar, valElegir: valElegir, guardarValoracion: guardarValoracion,
            documento: documento, docArchivo: docArchivo, guardarDocumento: guardarDocumento, editarCliente: editarCliente, guardarCliente: guardarCliente,
-           guardarAlta: guardarAlta, nuevaAlta: nuevaAlta, invitar: invitar, crearInvitacion: crearInvitacion, copiarEnlace: copiarEnlace, pedirFirma: pedirFirma, firmaTodos: firmaTodos, firmaTodosOk: firmaTodosOk,
+           guardarAlta: guardarAlta, nuevaAlta: nuevaAlta, invitar: invitar, crearInvitacion: crearInvitacion, copiarEnlace: copiarEnlace, pedirFirma: pedirFirma, firmaTodos: firmaTodos, firPreparar: firPreparar, firOp: firOp, firEnlace: firEnlace, firAqui: firAqui, firCerrar: firCerrar, firMenor: firMenor, firDatos: firDatos, firAtras: firAtras, firLimpiar: firLimpiar, firFirmar: firFirmar,
            renovarInv: renovarInv, anularInv: anularInv, revisarAlta: revisarAlta, decidirCu: decidirCu, vincularAlta: vincularAlta, pintarYa: function () { pintar(); }, verProp: verProp, cerrarProp: cerrarProp, propEd: propEd, propSeguridad: propSeguridad, empezarCarena: empezarCarena, plResp: plResp, pedirProp: pedirProp, propEnfoque: propEnfoque, propFormato: propFormato, propParam: propParam, confFuera: confFuera, encargar: encargar, encFormato: encFormato, encEnfoque: encEnfoque, cerrarEncargo: cerrarEncargo, guardarEncargo: guardarEncargo, cronoBloque: cronoBloque, cronoApuntar: cronoApuntar, resFmt: resFmt, propEnSesion: propEnSesion,
            abrirTolerar: abrirTolerar, tolerarListo: tolerarListo, guardarTolerar: guardarTolerar, editarPlan: editarPlan, planListo: planListo, guardarPlan: guardarPlan, setNotaJ: setNotaJ, setEtq: setEtq,
            guardarEj: guardarEj, selEj: selEj, catBloque: catBloque, nuevoEj: nuevoEj, guardarNuevoEj: guardarNuevoEj, nuevoCombo: nuevoCombo, comboFiltrar: comboFiltrar, comboElegir: comboElegir, comboQuitar: comboQuitar, guardarCombo: guardarCombo, _S: S, _I: function () { return I; } };
